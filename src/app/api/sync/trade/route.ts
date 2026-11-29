@@ -1,16 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { calculatePips, calculateRMultiple } from '../../../../lib/forex-math';
+import { supabase, fromDbTrade } from '../../../../lib/supabase';
 import { Direction, SessionType, Trade } from '../../../../types/trade';
 
-// In-memory store for synced trades across requests
-declare global {
-  // eslint-disable-next-line no-var
-  var __APEX_SYNCED_TRADES__: Trade[] | undefined;
-}
-
-if (!global.__APEX_SYNCED_TRADES__) {
-  global.__APEX_SYNCED_TRADES__ = [];
-}
+export const dynamic = 'force-dynamic';
 
 /**
  * Helper to determine market session from timestamp
@@ -23,13 +16,22 @@ function getMarketSession(date: Date): SessionType {
   return 'Asian';
 }
 
+function toNumber(value: unknown): number {
+  if (value === null || value === undefined || value === '') return NaN;
+  return typeof value === 'number' ? value : parseFloat(String(value));
+}
+
+function invalidPayload(message: string) {
+  return NextResponse.json({ error: `Invalid payload. ${message}` }, { status: 400 });
+}
+
 /**
  * POST /api/sync/trade
- * Endpoint called by MetaTrader 4 / MetaTrader 5 Expert Advisor
+ * Endpoint called by the MetaTrader 4 / MetaTrader 5 Expert Advisor
  */
 export async function POST(request: NextRequest) {
   try {
-    const apiKey = request.headers.get('x-api-key') || request.nextUrl.searchParams.get('api_key');
+    const apiKey = request.headers.get('x-api-key')?.trim();
 
     if (!apiKey) {
       return NextResponse.json(
@@ -38,12 +40,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
+    let body: Record<string, any>;
+    try {
+      body = await request.json();
+    } catch {
+      return invalidPayload('Body must be valid JSON.');
+    }
 
-    // Required fields from MT4/MT5 EA
     const {
       ticket,
-      account_id = '',
       symbol,
       type, // 'BUY' | 'SELL' or 0 | 1
       lots,
@@ -57,78 +62,113 @@ export async function POST(request: NextRequest) {
       open_time,
       close_time,
       comment = '',
-    } = body;
+    } = body ?? {};
 
     if (!ticket || !symbol || open_price === undefined || close_price === undefined) {
-      return NextResponse.json(
-        { error: 'Invalid payload. Missing ticket, symbol, open_price, or close_price.' },
-        { status: 400 }
-      );
+      return invalidPayload('Missing ticket, symbol, open_price, or close_price.');
+    }
+
+    const numOpenPrice = toNumber(open_price);
+    const numClosePrice = toNumber(close_price);
+    const numLots = toNumber(lots);
+
+    if (!Number.isFinite(numOpenPrice) || !Number.isFinite(numClosePrice)) {
+      return invalidPayload('open_price and close_price must be numbers.');
+    }
+    if (!Number.isFinite(numLots) || numLots <= 0) {
+      return invalidPayload('lots must be a positive number.');
     }
 
     const direction: Direction =
       type === 1 || String(type).toUpperCase() === 'SELL' ? 'SELL' : 'BUY';
 
-    const numOpenPrice = parseFloat(open_price);
-    const numClosePrice = parseFloat(close_price);
-    const numLots = parseFloat(lots) || 1.0;
-    const numSl = sl ? parseFloat(sl) : undefined;
-    const numTp = tp ? parseFloat(tp) : undefined;
-    const numCommission = parseFloat(commission) || 0;
-    const numSwap = parseFloat(swap) || 0;
-    const numGrossPnl = parseFloat(profit) || 0;
+    const parsedSl = toNumber(sl);
+    const parsedTp = toNumber(tp);
+    const numSl = Number.isFinite(parsedSl) && parsedSl > 0 ? parsedSl : undefined;
+    const numTp = Number.isFinite(parsedTp) && parsedTp > 0 ? parsedTp : undefined;
+
+    const numCommission = toNumber(commission) || 0;
+    const numSwap = toNumber(swap) || 0;
+    const numGrossPnl = toNumber(profit) || 0;
     const numNetPnl = Number((numGrossPnl + numCommission + numSwap).toFixed(2));
 
-    // Automated Forex calculations
-    const pips = calculatePips(symbol, direction, numOpenPrice, numClosePrice);
-    const rMultiple = calculateRMultiple(direction, numOpenPrice, numClosePrice, numSl);
-
     const closeDate = close_time ? new Date(close_time) : new Date();
+    if (Number.isNaN(closeDate.getTime())) {
+      return invalidPayload('close_time is not a valid date.');
+    }
+
+    const openDate = open_time ? new Date(open_time) : new Date(closeDate.getTime() - 3600000);
+    if (Number.isNaN(openDate.getTime())) {
+      return invalidPayload('open_time is not a valid date.');
+    }
+
+    // Automated Forex calculations
+    const pips = calculatePips(String(symbol), direction, numOpenPrice, numClosePrice);
+    const rMultiple = calculateRMultiple(direction, numOpenPrice, numClosePrice, numSl);
+    const status: Trade['status'] = numNetPnl > 0 ? 'WIN' : numNetPnl < 0 ? 'LOSS' : 'BE';
     const session = getMarketSession(closeDate);
 
-    const syncedTrade: Trade = {
-      id: `tr-mt-${ticket}`,
-      ticket: String(ticket),
-      accountId: account_id,
-      symbol: symbol.toUpperCase(),
+    const ticketStr = String(ticket);
+    const commentStr = comment ? String(comment) : '';
+
+    const tags: Trade['tags'] = [
+      { id: 'tag-mt-auto', name: 'MT5 Auto-Sync', type: 'CUSTOM' },
+      ...(commentStr
+        ? [{ id: `tag-mt-${ticketStr}`, name: commentStr, type: 'SETUP' as const }]
+        : []),
+    ];
+
+    const pTrade = {
+      ticket: ticketStr,
+      symbol: String(symbol).toUpperCase(),
       direction,
-      lotSize: numLots,
-      openPrice: numOpenPrice,
-      closePrice: numClosePrice,
-      stopLoss: numSl,
-      takeProfit: numTp,
+      lot_size: numLots,
+      open_price: numOpenPrice,
+      close_price: numClosePrice,
+      stop_loss: numSl ?? null,
+      take_profit: numTp ?? null,
       pips,
-      grossPnl: numGrossPnl,
+      gross_pnl: numGrossPnl,
       commission: numCommission,
       swap: numSwap,
-      netPnl: numNetPnl,
-      rMultiple,
-      status: numNetPnl > 0 ? 'WIN' : numNetPnl < 0 ? 'LOSS' : 'BE',
-      openTime: open_time ? new Date(open_time).toISOString() : new Date(Date.now() - 3600000).toISOString(),
-      closeTime: closeDate.toISOString(),
+      net_pnl: numNetPnl,
+      r_multiple: rMultiple ?? null,
+      status,
+      open_time: openDate.toISOString(),
+      close_time: closeDate.toISOString(),
       session,
-      tags: [
-        { id: `tag-mt-auto`, name: 'MT5 Auto-Sync', type: 'CUSTOM' },
-        ...(comment ? [{ id: `tag-${Date.now()}`, name: comment, type: 'SETUP' as const }] : []),
-      ],
-      notes: `Automatically captured from MetaTrader terminal (Ticket #${ticket}).`,
+      tags,
+      notes: `Automatically captured from MetaTrader terminal (Ticket #${ticketStr}).`,
     };
 
-    // Prepend to synced store (avoid duplicates by ticket)
-    const existingIndex = (global.__APEX_SYNCED_TRADES__ || []).findIndex(
-      (t) => t.ticket === syncedTrade.ticket
-    );
+    const { data, error } = await supabase.rpc('ingest_mt_trade', {
+      p_api_key: apiKey,
+      p_trade: pTrade,
+    });
 
-    if (existingIndex >= 0 && global.__APEX_SYNCED_TRADES__) {
-      global.__APEX_SYNCED_TRADES__[existingIndex] = syncedTrade;
-    } else if (global.__APEX_SYNCED_TRADES__) {
-      global.__APEX_SYNCED_TRADES__.unshift(syncedTrade);
+    if (error) {
+      const message = error.message || '';
+
+      if (message.includes('INVALID_API_KEY')) {
+        return NextResponse.json(
+          { error: 'Unauthorized. Invalid API key or sync is disabled for this account.' },
+          { status: 401 }
+        );
+      }
+      if (message.includes('INVALID_PAYLOAD')) {
+        return invalidPayload(message);
+      }
+
+      console.error('ingest_mt_trade RPC failed:', error);
+      return NextResponse.json(
+        { error: 'Internal server error processing trade sync.' },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Trade synced successfully.',
-      trade: syncedTrade,
+      trade: fromDbTrade(data),
     });
   } catch (error) {
     console.error('Failed to process trade sync webhook:', error);
@@ -141,17 +181,11 @@ export async function POST(request: NextRequest) {
 
 /**
  * GET /api/sync/trade
- * Returns recently received trades for the client polling or dashboard sync
+ * Simple health check for the webhook
  */
-export async function GET(request: NextRequest) {
-  const accountId = request.nextUrl.searchParams.get('account_id') || '';
-  const trades = (global.__APEX_SYNCED_TRADES__ || []).filter(
-    (t) => !accountId || t.accountId === accountId
-  );
-
+export async function GET() {
   return NextResponse.json({
     success: true,
-    count: trades.length,
-    trades,
+    message: 'ApexJournal MT4/MT5 Webhook Active',
   });
 }
