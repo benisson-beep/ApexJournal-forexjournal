@@ -50,6 +50,7 @@ export interface TradingAccount {
   currentBalance: number;
   isLive: boolean;
   syncEnabled: boolean;
+  syncApiKey?: string;
   lastSyncedAt?: string;
   accountType?: AccountCategory;
   phase?: string;

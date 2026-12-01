@@ -27,6 +27,9 @@ export const toDbAccount = (account: TradingAccount, userId?: string) => {
     phase: account.phase || 'Phase 1',
     status: account.status || 'ACTIVE',
   };
+  if (account.syncApiKey) {
+    data.sync_api_key = account.syncApiKey;
+  }
   if (userId) {
     data.user_id = userId;
   }
@@ -44,6 +47,7 @@ export const fromDbAccount = (row: any): TradingAccount => ({
   currentBalance: Number(row.current_balance) || 0,
   isLive: Boolean(row.is_live),
   syncEnabled: Boolean(row.sync_enabled),
+  syncApiKey: row.sync_api_key || undefined,
   accountType: (row.account_type as AccountCategory) || 'PROP_CHALLENGE',
   phase: row.phase || 'Phase 1',
   status: (row.status as AccountStatus) || 'ACTIVE',
@@ -308,5 +312,31 @@ export async function updateAccountBalanceInSupabase(
   } catch (err) {
     console.error('Unexpected error updating account balance in Supabase:', err);
     return false;
+  }
+}
+
+export async function rotateAccountSyncKeyInSupabase(
+  accountId: string,
+  userId: string
+): Promise<string | null> {
+  if (!accountId || !userId) {
+    console.warn('Cannot rotate sync API key without accountId and authenticated userId');
+    return null;
+  }
+
+  try {
+    const { data, error } = await supabase.rpc('rotate_account_sync_key', {
+      p_account_id: accountId,
+    });
+
+    if (error) {
+      console.error('Error rotating account sync API key in Supabase:', error);
+      return null;
+    }
+
+    return typeof data === 'string' && data.length > 0 ? data : null;
+  } catch (err) {
+    console.error('Unexpected error rotating account sync API key in Supabase:', err);
+    return null;
   }
 }

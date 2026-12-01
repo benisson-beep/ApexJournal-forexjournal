@@ -120,6 +120,7 @@ export async function POST(request: NextRequest) {
 
     const pTrade = {
       ticket: ticketStr,
+      account_id: body.account_id ? String(body.account_id).trim() || null : null,
       symbol: String(symbol).toUpperCase(),
       direction,
       lot_size: numLots,
@@ -153,6 +154,12 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           { error: 'Unauthorized. Invalid API key or sync is disabled for this account.' },
           { status: 401 }
+        );
+      }
+      if (message.includes('ACCOUNT_ID_MISMATCH')) {
+        return NextResponse.json(
+          { error: 'Account ID does not match the provided API key.' },
+          { status: 400 }
         );
       }
       if (message.includes('INVALID_PAYLOAD')) {
