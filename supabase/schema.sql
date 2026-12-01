@@ -241,3 +241,152 @@ $$;
 -- 6. Permissions
 REVOKE ALL ON FUNCTION public.ingest_mt_trade(TEXT, JSONB) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.ingest_mt_trade(TEXT, JSONB) TO anon, authenticated;
+
+-- =========================================================================
+-- SPRINT 2 MIGRATION: Per-Account Sync API Key Rotation & Account Guardrails
+-- Append-only block. Safe to re-run (idempotent).
+-- =========================================================================
+
+-- 1. RPC to rotate an account's sync_api_key (owner-verified via auth.uid())
+--    Uses TEXT for p_account_id to match app-generated 'acc-...' IDs (and casts
+--    id::text so it works regardless of whether accounts.id is TEXT or UUID).
+CREATE OR REPLACE FUNCTION public.rotate_account_sync_key(p_account_id TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_new_key TEXT;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'UNAUTHORIZED';
+  END IF;
+
+  IF p_account_id IS NULL OR btrim(p_account_id) = '' THEN
+    RAISE EXCEPTION 'INVALID_ACCOUNT_ID';
+  END IF;
+
+  v_new_key := 'aj_live_' || encode(extensions.gen_random_bytes(16), 'hex');
+
+  UPDATE public.accounts
+  SET sync_api_key = v_new_key
+  WHERE id::text = btrim(p_account_id)
+    AND user_id = auth.uid();
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ACCOUNT_NOT_FOUND_OR_UNAUTHORIZED';
+  END IF;
+
+  RETURN v_new_key;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.rotate_account_sync_key(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.rotate_account_sync_key(TEXT) TO authenticated;
+
+-- 2. Update ingest_mt_trade to enforce account_id match when provided
+CREATE OR REPLACE FUNCTION public.ingest_mt_trade(p_api_key TEXT, p_trade JSONB)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_account            public.accounts%ROWTYPE;
+  v_trade              public.trades%ROWTYPE;
+  v_ticket             TEXT;
+  v_payload_account_id TEXT;
+BEGIN
+  IF p_api_key IS NULL OR btrim(p_api_key) = '' THEN
+    RAISE EXCEPTION 'INVALID_API_KEY';
+  END IF;
+
+  -- Lock the account row so concurrent ingests for the same account
+  -- are serialized and the balance recalculation is always consistent.
+  SELECT * INTO v_account
+  FROM public.accounts
+  WHERE sync_api_key = p_api_key
+    AND sync_enabled = true
+  LIMIT 1
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'INVALID_API_KEY';
+  END IF;
+
+  v_payload_account_id := NULLIF(btrim(p_trade->>'account_id'), '');
+  IF v_payload_account_id IS NOT NULL AND v_payload_account_id <> v_account.id::text THEN
+    RAISE EXCEPTION 'ACCOUNT_ID_MISMATCH';
+  END IF;
+
+  v_ticket := NULLIF(btrim(p_trade->>'ticket'), '');
+  IF v_ticket IS NULL THEN
+    RAISE EXCEPTION 'INVALID_PAYLOAD: ticket is required';
+  END IF;
+
+  INSERT INTO public.trades (
+    id, ticket, account_id, user_id, symbol, direction, lot_size,
+    open_price, close_price, stop_loss, take_profit, pips,
+    gross_pnl, commission, swap, net_pnl, r_multiple, status,
+    open_time, close_time, session, tags, notes
+  )
+  VALUES (
+    'tr-mt-' || v_account.id::text || '-' || v_ticket,
+    v_ticket,
+    v_account.id,
+    v_account.user_id,
+    p_trade->>'symbol',
+    p_trade->>'direction',
+    (p_trade->>'lot_size')::numeric,
+    (p_trade->>'open_price')::numeric,
+    (p_trade->>'close_price')::numeric,
+    NULLIF(p_trade->>'stop_loss', '')::numeric,
+    NULLIF(p_trade->>'take_profit', '')::numeric,
+    COALESCE((p_trade->>'pips')::numeric, 0),
+    COALESCE((p_trade->>'gross_pnl')::numeric, 0),
+    COALESCE((p_trade->>'commission')::numeric, 0),
+    COALESCE((p_trade->>'swap')::numeric, 0),
+    COALESCE((p_trade->>'net_pnl')::numeric, 0),
+    NULLIF(p_trade->>'r_multiple', '')::numeric,
+    COALESCE(p_trade->>'status', 'BE'),
+    (p_trade->>'open_time')::timestamptz,
+    (p_trade->>'close_time')::timestamptz,
+    COALESCE(p_trade->>'session', 'New York'),
+    COALESCE(p_trade->'tags', '[]'::jsonb),
+    p_trade->>'notes'
+  )
+  ON CONFLICT (account_id, ticket) DO UPDATE SET
+    symbol      = EXCLUDED.symbol,
+    direction   = EXCLUDED.direction,
+    lot_size    = EXCLUDED.lot_size,
+    open_price  = EXCLUDED.open_price,
+    close_price = EXCLUDED.close_price,
+    stop_loss   = EXCLUDED.stop_loss,
+    take_profit = EXCLUDED.take_profit,
+    pips        = EXCLUDED.pips,
+    gross_pnl   = EXCLUDED.gross_pnl,
+    commission  = EXCLUDED.commission,
+    swap        = EXCLUDED.swap,
+    net_pnl     = EXCLUDED.net_pnl,
+    r_multiple  = EXCLUDED.r_multiple,
+    status      = EXCLUDED.status,
+    open_time   = EXCLUDED.open_time,
+    close_time  = EXCLUDED.close_time,
+    session     = EXCLUDED.session
+    -- tags, notes and chart_url are intentionally NOT overwritten, so a
+    -- retry never erases what the user wrote in the journal.
+  RETURNING * INTO v_trade;
+
+  -- Atomic balance recalculation
+  UPDATE public.accounts
+  SET current_balance = initial_balance
+    + COALESCE((SELECT SUM(net_pnl) FROM public.trades WHERE account_id = v_account.id), 0)
+  WHERE id = v_account.id;
+
+  RETURN to_jsonb(v_trade);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.ingest_mt_trade(TEXT, JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.ingest_mt_trade(TEXT, JSONB) TO anon, authenticated;
