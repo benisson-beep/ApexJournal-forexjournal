@@ -1206,6 +1206,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                         </button>
                         <button
                           onClick={() => {
+                            onSelectAccount(acc.id);
                             onOpenSyncModal();
                             setActiveMenuId(null);
                           }}

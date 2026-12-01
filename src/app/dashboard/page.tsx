@@ -325,10 +325,57 @@ export default function DashboardPage() {
     setActiveTab('OVERVIEW');
 
     try {
-      await saveAccountToSupabase(newAccount, user?.id);
+      const ok = await saveAccountToSupabase(newAccount, user?.id);
+      if (ok && user?.id) {
+        const refreshed = await fetchAccountsFromSupabase(user.id);
+        const created = refreshed.find((a) => a.id === newAccount.id);
+        if (created) {
+          setAccounts((prev) => prev.map((a) => (a.id === newAccount.id ? created : a)));
+        }
+      }
     } catch (err) {
       console.error('Error saving account to Supabase:', err);
     }
+  };
+
+  const handleKeyRotated = (accountId: string, newKey: string) => {
+    setAccounts((prev) =>
+      prev.map((acc) => (acc.id === accountId ? { ...acc, syncApiKey: newKey } : acc))
+    );
+  };
+
+  const handleToggleSync = async (accountId: string, enabled: boolean) => {
+    const target = accounts.find((a) => a.id === accountId);
+    if (!target) return;
+    const updatedAccount = { ...target, syncEnabled: enabled };
+    setAccounts((prev) =>
+      prev.map((acc) => (acc.id === accountId ? updatedAccount : acc))
+    );
+    try {
+      await saveAccountToSupabase(updatedAccount, user?.id);
+    } catch (err) {
+      console.error('Error updating sync status in Supabase:', err);
+    }
+  };
+
+  const handleWebhookTradeSynced = (syncedTrade: Trade) => {
+    const existing = trades.find((t) => t.id === syncedTrade.id);
+    const pnlDelta = existing ? syncedTrade.netPnl - existing.netPnl : syncedTrade.netPnl;
+
+    setTrades((prev) => {
+      const exists = prev.some((t) => t.id === syncedTrade.id);
+      return exists
+        ? prev.map((t) => (t.id === syncedTrade.id ? syncedTrade : t))
+        : [syncedTrade, ...prev];
+    });
+
+    setAccounts((prev) =>
+      prev.map((acc) =>
+        acc.id === syncedTrade.accountId
+          ? { ...acc, currentBalance: Number((acc.currentBalance + pnlDelta).toFixed(2)) }
+          : acc
+      )
+    );
   };
 
   const handleUpdateAccount = async (updatedAccount: TradingAccount) => {
@@ -591,9 +638,11 @@ export default function DashboardPage() {
       {/* MetaTrader Real-Time Sync Modal */}
       <SyncModal
         isOpen={isSyncModalOpen}
-        accountId={selectedAccountId}
+        selectedAccount={selectedAccount}
         onClose={() => setIsSyncModalOpen(false)}
-        onTradeSynced={handleSaveTrade}
+        onTradeSynced={handleWebhookTradeSynced}
+        onKeyRotated={handleKeyRotated}
+        onToggleSync={handleToggleSync}
       />
 
       {/* Statement CSV / HTML Importer Modal */}
