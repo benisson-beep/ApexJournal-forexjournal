@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   LayoutDashboard,
   ListFilter,
@@ -41,12 +42,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCollapse,
   isMobileOpen,
   onCloseMobile,
-  onOpenNewTrade,
   onOpenSyncModal,
   tradeCount = 0,
   accounts = [],
   selectedAccountId,
-  onSelectAccount,
 }) => {
   const { user } = useAuth();
   const [localAvatar, setLocalAvatar] = React.useState<string>('');
@@ -54,27 +53,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [imgError, setImgError] = React.useState(false);
 
   React.useEffect(() => {
-    if (typeof window !== 'undefined') {
+    const timer = setTimeout(() => {
       const savedAvatar = localStorage.getItem('apex_profile_avatar');
       if (savedAvatar) setLocalAvatar(savedAvatar);
       const savedName = localStorage.getItem('apex_profile_name');
       if (savedName) setLocalName(savedName);
+    }, 0);
 
-      const handleProfileUpdate = () => {
-        const updatedAvatar = localStorage.getItem('apex_profile_avatar');
-        if (updatedAvatar) setLocalAvatar(updatedAvatar);
-        const updatedName = localStorage.getItem('apex_profile_name');
-        if (updatedName) setLocalName(updatedName);
-        setImgError(false);
-      };
+    const handleProfileUpdate = () => {
+      const updatedAvatar = localStorage.getItem('apex_profile_avatar');
+      if (updatedAvatar) setLocalAvatar(updatedAvatar);
+      const updatedName = localStorage.getItem('apex_profile_name');
+      if (updatedName) setLocalName(updatedName);
+      setImgError(false);
+    };
 
-      window.addEventListener('storage', handleProfileUpdate);
-      window.addEventListener('apex_profile_updated', handleProfileUpdate);
-      return () => {
-        window.removeEventListener('storage', handleProfileUpdate);
-        window.removeEventListener('apex_profile_updated', handleProfileUpdate);
-      };
-    }
+    window.addEventListener('storage', handleProfileUpdate);
+    window.addEventListener('apex_profile_updated', handleProfileUpdate);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('storage', handleProfileUpdate);
+      window.removeEventListener('apex_profile_updated', handleProfileUpdate);
+    };
   }, []);
 
   const avatarUrl =
@@ -311,9 +311,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title={displayName}
           >
             {avatarUrl && !imgError ? (
-              <img
+              <Image
                 src={avatarUrl}
                 alt={displayName}
+                width={32}
+                height={32}
+                unoptimized
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}
                 className="w-8 h-8 rounded-full object-cover border border-white/10 group-hover:border-blue-500/50 transition-colors"
@@ -332,9 +335,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title={`View profile: ${displayName}`}
           >
             {avatarUrl && !imgError ? (
-              <img
+              <Image
                 src={avatarUrl}
                 alt={displayName}
+                width={32}
+                height={32}
+                unoptimized
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}
                 className="w-8 h-8 rounded-full object-cover border border-white/10 group-hover:border-blue-500/50 shrink-0 transition-colors"

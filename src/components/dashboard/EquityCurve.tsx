@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useCallback } from 'react';
 import { Trade, TradingAccount } from '../../types/trade';
 
 interface EquityCurveProps {
@@ -10,6 +10,7 @@ interface EquityCurveProps {
 }
 
 type TimeRange = '1W' | '1M' | '3M' | 'ALL';
+const getCurrentTime = () => Date.now();
 
 interface EquityPoint {
   id: string;
@@ -25,9 +26,9 @@ interface EquityPoint {
 export const EquityCurve: React.FC<EquityCurveProps> = ({
   account,
   trades,
-  selectedDateStr,
 }) => {
   const [range, setRange] = useState<TimeRange>('ALL');
+  const [rangeReferenceTime, setRangeReferenceTime] = useState(0);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -49,7 +50,7 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
       return { visibleTrades: sortedTrades, startEquity: initialBalance };
     }
 
-    const now = Date.now();
+    const now = rangeReferenceTime;
     const latestTradeTime = new Date(sortedTrades[sortedTrades.length - 1].closeTime).getTime();
     // If the latest trade is older than 90 days from now, anchor the window to latestTradeTime
     const refTime = now - latestTradeTime > 90 * 86400000 ? latestTradeTime : now;
@@ -75,7 +76,7 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
       visibleTrades: inRangeTrades,
       startEquity: calculatedStartEquity,
     };
-  }, [sortedTrades, range, account?.initialBalance]);
+  }, [sortedTrades, range, rangeReferenceTime, account?.initialBalance]);
 
   // 3. Build data points for the equity curve
   const points: EquityPoint[] = useMemo(() => {
@@ -173,14 +174,14 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
   const yMax = maxEquity + buffer;
   const yRange = yMax - yMin || 1;
 
-  const getY = (val: number) => {
+  const getY = useCallback((val: number) => {
     return paddingTop + chartHeight - ((val - yMin) / yRange) * chartHeight;
-  };
+  }, [chartHeight, paddingTop, yMin, yRange]);
 
-  const getX = (idx: number) => {
+  const getX = useCallback((idx: number) => {
     if (points.length <= 1) return paddingLeft;
     return paddingLeft + (idx / (points.length - 1)) * chartWidth;
-  };
+  }, [chartWidth, paddingLeft, points.length]);
 
   const coords = useMemo(() => {
     return points.map((p, idx) => ({
@@ -189,7 +190,7 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
       point: p,
       index: idx,
     }));
-  }, [points, yMin, yRange]);
+  }, [points, getX, getY]);
 
   // Generate SVG Line & Area Paths
   const linePath = useMemo(() => {
@@ -216,7 +217,7 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
         y: getY(val),
       };
     });
-  }, [yMin, yMax, yRange]);
+  }, [yMin, yMax, getY]);
 
   // X-axis tick indices (up to 5 distributed date labels)
   const xTickIndices = useMemo(() => {
@@ -286,6 +287,7 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
               key={r}
               onClick={() => {
                 setRange(r);
+                if (r !== 'ALL') setRangeReferenceTime(getCurrentTime());
                 setHoverIndex(null);
               }}
               className={`px-2.5 py-1 rounded text-xs font-mono font-medium transition-colors cursor-pointer ${

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState, useMemo } from 'react';
 import { User, Session, AuthError } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
@@ -25,6 +25,27 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+function toAuthError(error: unknown): AuthError {
+  if (error instanceof AuthError) return error;
+
+  const details = typeof error === 'object' && error !== null ? error : null;
+  const message =
+    error instanceof Error
+      ? error.message
+      : details && 'message' in details && typeof details.message === 'string'
+        ? details.message
+        : String(error);
+  const status =
+    details && 'status' in details && typeof details.status === 'number'
+      ? details.status
+      : undefined;
+  const code =
+    details && 'code' in details && typeof details.code === 'string'
+      ? details.code
+      : undefined;
+  return new AuthError(message, status, code);
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -132,9 +153,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(data.user);
       setIsLoading(false);
       return { error: null };
-    } catch (err: any) {
+    } catch (err: unknown) {
       setIsLoading(false);
-      return { error: err as AuthError };
+      return { error: toAuthError(err) };
     }
   };
 
@@ -163,7 +184,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (
           error.message?.toLowerCase().includes('rate limit') ||
-          (error as any).status === 429
+          error.status === 429
         ) {
           userMessage =
             "Supabase free email rate limit exceeded (3 emails/hour). In your Supabase dashboard, go to Authentication > Providers > Email and turn OFF 'Confirm email' to allow instant, unlimited signups.";
@@ -181,13 +202,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(data.user);
       setIsLoading(false);
       return { error: null, user: data.user, session: data.session };
-    } catch (err: any) {
+    } catch (err: unknown) {
       setIsLoading(false);
-      return { error: err as AuthError, user: null, session: null };
+      return { error: toAuthError(err), user: null, session: null };
     }
   };
 
-  const signInWithGoogle = async () => {
+  const signInWithGoogle = useCallback(async () => {
     // Graceful check: Prevent raw 400 error page if Google provider isn't enabled in Supabase
     if (!isGoogleEnabled) {
       return {
@@ -213,10 +234,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       return { error };
-    } catch (err: any) {
-      return { error: err as AuthError };
+    } catch (err: unknown) {
+      return { error: toAuthError(err) };
     }
-  };
+  }, [isGoogleEnabled]);
 
   const signOut = async () => {
     try {
@@ -242,7 +263,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (
         error &&
-        (error.message?.toLowerCase().includes('rate limit') || (error as any).status === 429)
+        (error.message?.toLowerCase().includes('rate limit') ||         error.status === 429)
       ) {
         error.message =
           'Email rate limit reached for the hour. Please wait a short while or configure custom SMTP in Supabase.';
@@ -252,8 +273,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       return { error };
-    } catch (err: any) {
-      return { error: err as AuthError };
+    } catch (err: unknown) {
+      return { error: toAuthError(err) };
     }
   };
 
@@ -264,8 +285,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       return { error };
-    } catch (err: any) {
-      return { error: err as AuthError };
+    } catch (err: unknown) {
+      return { error: toAuthError(err) };
     }
   };
 
@@ -276,8 +297,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email: email.trim(),
       });
       return { error };
-    } catch (err: any) {
-      return { error: err as AuthError };
+    } catch (err: unknown) {
+      return { error: toAuthError(err) };
     }
   };
 
@@ -308,7 +329,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       resendVerification,
       refreshUser,
     }),
-    [user, session, isLoading, isGoogleEnabled, isMailerAutoconfirm]
+    [user, session, isLoading, isGoogleEnabled, isMailerAutoconfirm, signInWithGoogle]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

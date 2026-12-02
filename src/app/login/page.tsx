@@ -32,18 +32,19 @@ function LoginForm() {
 
   // Handle query param messages (e.g., from reset password or email confirmation)
   useEffect(() => {
-    const msg = searchParams.get('message');
-    if (msg) {
-      setSuccessMessage(msg);
-    }
-    const err = searchParams.get('error');
-    if (err) {
-      setErrorMessage(
-        err === 'auth_callback_failed'
-          ? 'Authentication callback failed. Please try signing in again.'
-          : err
-      );
-    }
+    const timer = setTimeout(() => {
+      const msg = searchParams.get('message');
+      if (msg) setSuccessMessage(msg);
+      const err = searchParams.get('error');
+      if (err) {
+        setErrorMessage(
+          err === 'auth_callback_failed'
+            ? 'Authentication callback failed. Please try signing in again.'
+            : err
+        );
+      }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [searchParams]);
 
   // If already authenticated, redirect to dashboard
@@ -68,7 +69,7 @@ function LoginForm() {
       if (error) {
         if (
           error.message?.toLowerCase().includes('email not confirmed') ||
-          (error as any).code === 'email_not_confirmed'
+          error.code === 'email_not_confirmed'
         ) {
           setIsUnconfirmed(true);
           setErrorMessage(
@@ -86,8 +87,10 @@ function LoginForm() {
       // Successful sign in
       const redirectTo = searchParams.get('redirectTo') || '/dashboard';
       router.push(redirectTo);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'An unexpected error occurred during sign in.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'An unexpected error occurred during sign in.'
+      );
       setIsLoading(false);
     }
   };
@@ -106,8 +109,10 @@ function LoginForm() {
         setErrorMessage(error.message || 'Failed to sign in with Google.');
         setIsLoading(false);
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to initialize Google authentication.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Failed to initialize Google authentication.'
+      );
       setIsLoading(false);
     }
   };

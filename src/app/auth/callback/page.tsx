@@ -3,7 +3,7 @@
 import React, { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 
 function AuthCallbackContent() {
   const router = useRouter();
@@ -64,13 +64,14 @@ function AuthCallbackContent() {
             router.replace('/dashboard');
             return;
           }
-        } catch (err: any) {
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Failed to exchange authorization code.';
           console.error('Unexpected error exchanging code:', err);
           if (isMounted) {
-            setErrorMessage(err.message || 'Failed to exchange authorization code.');
+            setErrorMessage(message);
           }
           setTimeout(() => {
-            router.replace(`/login?error=${encodeURIComponent(err.message || 'Auth failure')}`);
+            router.replace(`/login?error=${encodeURIComponent(message)}`);
           }, 2500);
           return;
         }

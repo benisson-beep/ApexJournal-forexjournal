@@ -1,14 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
-import Link from 'next/link';
+import React, { useState, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Lock, AlertCircle, CheckCircle2, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 function ResetPasswordForm() {
   const router = useRouter();
-  const { updatePassword, user, isLoading: authLoading } = useAuth();
+  const { updatePassword } = useAuth();
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -47,8 +46,8 @@ function ResetPasswordForm() {
       setTimeout(() => {
         router.push('/dashboard');
       }, 2000);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'An unexpected error occurred.');
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'An unexpected error occurred.');
       setIsLoading(false);
     }
   };

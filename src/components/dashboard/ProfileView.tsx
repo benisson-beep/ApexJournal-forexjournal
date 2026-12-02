@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { Check, KeyRound, LogOut, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Trade, TradingAccount, AccountStats } from '../../types/trade';
@@ -53,6 +55,7 @@ const normalizeSession = (val: string): string => {
 };
 
 export const ProfileView: React.FC<ProfileViewProps> = () => {
+  const router = useRouter();
   const { user, updatePassword, signOut } = useAuth();
 
   // 1. Personal Information State
@@ -108,23 +111,21 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
 
   // Sync with authenticated user
   useEffect(() => {
-    if (user?.email) {
-      setEmail(user.email);
-    }
-    const metaName = user?.user_metadata?.full_name || user?.user_metadata?.name;
-    if (metaName && !localStorage.getItem('apex_profile_name')) {
-      setTraderName(metaName);
-    }
-    const metaAvatar = user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
-    if (metaAvatar && !localStorage.getItem('apex_profile_avatar')) {
-      setAvatarUrl(metaAvatar);
-    }
+    const timer = setTimeout(() => {
+      if (user?.email) setEmail(user.email);
+      const metaName = user?.user_metadata?.full_name || user?.user_metadata?.name;
+      if (metaName && !localStorage.getItem('apex_profile_name')) setTraderName(metaName);
+      const metaAvatar = user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
+      if (metaAvatar && !localStorage.getItem('apex_profile_avatar')) setAvatarUrl(metaAvatar);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [user]);
 
   // Load from localStorage on mount
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
+    const timer = setTimeout(() => {
     try {
       const savedName = localStorage.getItem('apex_profile_name');
       if (savedName) setTraderName(savedName);
@@ -165,6 +166,8 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
     } catch (e) {
       console.error('Error loading profile from localStorage', e);
     }
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Handle Avatar Image Upload
@@ -254,7 +257,7 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
 
   const handleSignOut = async () => {
     await signOut();
-    window.location.href = '/login';
+    router.push('/login');
   };
 
   // Generate Initials
@@ -284,9 +287,12 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
       <div className="flex items-center gap-4 py-1">
         <div className="relative w-16 h-16 rounded-full overflow-hidden border border-white/[0.12] bg-[#16161c] flex items-center justify-center shrink-0">
           {avatarUrl ? (
-            <img
+            <Image
               src={avatarUrl}
               alt={traderName}
+              fill
+              unoptimized
+              sizes="64px"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
             />

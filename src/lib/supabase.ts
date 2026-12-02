@@ -1,5 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
-import { Trade, TradingAccount, Direction, SessionType, TradeStatus, AccountCategory, AccountStatus } from '../types/trade';
+import {
+  AccountCategory,
+  AccountStatus,
+  Direction,
+  SessionType,
+  Trade,
+  TradeStatus,
+  TradeTag,
+  TradingAccount,
+} from '../types/trade';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseKey =
@@ -9,10 +18,28 @@ const supabaseKey =
 
 export const supabase = createClient(supabaseUrl, supabaseKey);
 
+type DbRow = Record<string, unknown>;
+
+const isOneOf = <T extends string>(value: unknown, values: readonly T[]): value is T =>
+  values.some((candidate) => candidate === value);
+
+const stringFromDb = (value: unknown, fallback = ''): string =>
+  typeof value === 'string' ? value : fallback;
+
+const isTradeTag = (value: unknown): value is TradeTag => {
+  if (typeof value !== 'object' || value === null) return false;
+  const tag = value as Record<string, unknown>;
+  return (
+    typeof tag.id === 'string' &&
+    typeof tag.name === 'string' &&
+    isOneOf(tag.type, ['SETUP', 'MISTAKE', 'CUSTOM'])
+  );
+};
+
 // --- Serializers / Deserializers ---
 
 export const toDbAccount = (account: TradingAccount, userId?: string) => {
-  const data: Record<string, any> = {
+  const data: DbRow = {
     id: account.id,
     name: account.name,
     broker: account.broker || '',
@@ -36,25 +63,29 @@ export const toDbAccount = (account: TradingAccount, userId?: string) => {
   return data;
 };
 
-export const fromDbAccount = (row: any): TradingAccount => ({
-  id: row.id,
-  name: row.name || 'Trading Account',
-  broker: row.broker || '',
-  accountNumber: row.account_number || '',
-  server: row.server || '',
-  currency: row.currency || 'USD',
+export const fromDbAccount = (row: DbRow): TradingAccount => ({
+  id: stringFromDb(row.id),
+  name: stringFromDb(row.name, 'Trading Account'),
+  broker: stringFromDb(row.broker),
+  accountNumber: stringFromDb(row.account_number),
+  server: stringFromDb(row.server),
+  currency: stringFromDb(row.currency, 'USD'),
   initialBalance: Number(row.initial_balance) || 0,
   currentBalance: Number(row.current_balance) || 0,
   isLive: Boolean(row.is_live),
   syncEnabled: Boolean(row.sync_enabled),
-  syncApiKey: row.sync_api_key || undefined,
-  accountType: (row.account_type as AccountCategory) || 'PROP_CHALLENGE',
-  phase: row.phase || 'Phase 1',
-  status: (row.status as AccountStatus) || 'ACTIVE',
+  syncApiKey: stringFromDb(row.sync_api_key) || undefined,
+  accountType: isOneOf(row.account_type, ['PROP_CHALLENGE', 'PROP_FUNDED', 'LIVE_BROKER', 'DEMO'])
+    ? row.account_type
+    : 'PROP_CHALLENGE',
+  phase: stringFromDb(row.phase, 'Phase 1'),
+  status: isOneOf(row.status, ['ACTIVE', 'PASSED', 'BREACHED', 'ARCHIVED'])
+    ? row.status
+    : 'ACTIVE',
 });
 
 export const toDbTrade = (trade: Trade, userId?: string) => {
-  const data: Record<string, any> = {
+  const data: DbRow = {
     id: trade.id,
     ticket: trade.ticket || '',
     account_id: trade.accountId && trade.accountId.trim() !== '' ? trade.accountId : null,
@@ -85,12 +116,12 @@ export const toDbTrade = (trade: Trade, userId?: string) => {
   return data;
 };
 
-export const fromDbTrade = (row: any): Trade => ({
-  id: row.id,
-  ticket: row.ticket || '',
-  accountId: row.account_id || '',
-  symbol: row.symbol || 'EURUSD',
-  direction: (row.direction as Direction) || 'BUY',
+export const fromDbTrade = (row: DbRow): Trade => ({
+  id: stringFromDb(row.id),
+  ticket: stringFromDb(row.ticket),
+  accountId: stringFromDb(row.account_id),
+  symbol: stringFromDb(row.symbol, 'EURUSD'),
+  direction: isOneOf(row.direction, ['BUY', 'SELL']) ? row.direction : 'BUY',
   lotSize: Number(row.lot_size) || 0,
   openPrice: Number(row.open_price) || 0,
   closePrice: Number(row.close_price) || 0,
@@ -102,21 +133,29 @@ export const fromDbTrade = (row: any): Trade => ({
   swap: Number(row.swap) || 0,
   netPnl: Number(row.net_pnl) || 0,
   rMultiple: row.r_multiple != null ? Number(row.r_multiple) : undefined,
-  status: (row.status as TradeStatus) || 'BE',
-  openTime: row.open_time || new Date().toISOString(),
-  closeTime: row.close_time || new Date().toISOString(),
-  session: (row.session as SessionType) || 'New York',
-  tags: Array.isArray(row.tags) ? row.tags : [],
-  notes: row.notes || undefined,
-  chartUrl: row.chart_url || undefined,
+  status: isOneOf(row.status, ['WIN', 'LOSS', 'BE']) ? row.status : 'BE',
+  openTime: stringFromDb(row.open_time, new Date().toISOString()),
+  closeTime: stringFromDb(row.close_time, new Date().toISOString()),
+  session: isOneOf(row.session, ['London', 'New York', 'Asian', 'Overlap'])
+    ? row.session
+    : 'New York',
+  tags: Array.isArray(row.tags) ? row.tags.filter(isTradeTag) : [],
+  notes: stringFromDb(row.notes) || undefined,
+  chartUrl: stringFromDb(row.chart_url) || undefined,
 });
 
 // Helper to check if error is due to missing column (e.g. user_id before migration)
-const isMissingColumnError = (error: any) =>
-  error?.code === 'PGRST204' ||
-  error?.code === '42703' ||
-  error?.message?.includes('schema cache') ||
-  error?.message?.includes('does not exist');
+const isMissingColumnError = (error: unknown) => {
+  if (typeof error !== 'object' || error === null) return false;
+  const details = error as Record<string, unknown>;
+  const message = typeof details.message === 'string' ? details.message : '';
+  return (
+    details.code === 'PGRST204' ||
+    details.code === '42703' ||
+    message.includes('schema cache') ||
+    message.includes('does not exist')
+  );
+};
 
 // --- Database Operations ---
 

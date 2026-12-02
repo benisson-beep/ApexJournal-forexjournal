@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Trade, Direction, SessionType } from '../../types/trade';
+import { Trade } from '../../types/trade';
 import { useUserTimezone, getTimezoneAbbr } from '../../lib/timezone';
-import { ArrowDownLeft, ArrowUpRight, Clock, Edit2, Filter, Plus, Search, Tag, Trash2, X } from 'lucide-react';
+import { Clock, Edit2, Filter, Plus, Search, Tag, Trash2, X } from 'lucide-react';
 
 interface TradeTableProps {
   trades: Trade[];

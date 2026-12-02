@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Header } from '../../components/dashboard/Header';
 import { Sidebar, DashboardTab } from '../../components/dashboard/Sidebar';
@@ -36,7 +36,7 @@ import {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, isLoading: authLoading, signOut } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const userTimezone = useUserTimezone();
 
   const [accounts, setAccounts] = useState<TradingAccount[]>(INITIAL_ACCOUNTS);
@@ -45,7 +45,11 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<DashboardTab>('OVERVIEW');
   const [calendarAccountId, setCalendarAccountId] = useState<string>('ALL');
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
-  const [hasMounted, setHasMounted] = useState<boolean>(false);
+  const hasMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [syncWarning, setSyncWarning] = useState<string | null>(null);
   const [syncRetryCount, setSyncRetryCount] = useState<number>(0);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -67,9 +71,6 @@ export default function DashboardPage() {
   // Route protection: redirect to login if unauthenticated
   useEffect(() => {
     if (!authLoading && !user) {
-      setAccounts([]);
-      setTrades([]);
-      setSelectedAccountId('');
       router.replace('/login');
     }
   }, [user, authLoading, router]);
@@ -77,7 +78,6 @@ export default function DashboardPage() {
   // Restore accounts and trades for the authenticated user, then sync with Supabase
   useEffect(() => {
     if (!user) return;
-    setHasMounted(true);
 
     // 1. Initial immediate restore from user-scoped localStorage
     try {
@@ -125,9 +125,11 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!user) return;
     let isSubscribed = true;
-    setIsSyncing(true);
 
     async function syncWithSupabase() {
+      await Promise.resolve();
+      if (!isSubscribed) return;
+      setIsSyncing(true);
       try {
         const [accountsResult, tradesResult] = await Promise.all([
           fetchAccountsFromSupabase(user?.id),

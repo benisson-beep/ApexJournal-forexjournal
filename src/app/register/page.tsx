@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Eye, EyeOff, ArrowLeft, Sun, Moon, AlertCircle, CheckCircle2, Mail, ExternalLink, HelpCircle } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, Sun, Moon, AlertCircle, Mail, ExternalLink, HelpCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 function RegisterForm() {
@@ -62,7 +62,7 @@ function RegisterForm() {
     setIsLoading(true);
 
     try {
-      const { error, user: createdUser, session } = await signUpWithEmail(
+      const { error, session } = await signUpWithEmail(
         email,
         password,
         fullName
@@ -87,8 +87,10 @@ function RegisterForm() {
       // If email confirmation is required by Supabase:
       setIsLoading(false);
       setVerificationPending(true);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'An unexpected error occurred during registration.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'An unexpected error occurred during registration.'
+      );
       setIsLoading(false);
     }
   };
@@ -107,8 +109,10 @@ function RegisterForm() {
         setErrorMessage(error.message || 'Failed to connect with Google.');
         setIsLoading(false);
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to initialize Google registration.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Failed to initialize Google registration.'
+      );
       setIsLoading(false);
     }
   };

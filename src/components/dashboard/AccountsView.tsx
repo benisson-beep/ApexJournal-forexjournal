@@ -34,6 +34,10 @@ import {
   ListOrdered,
 } from 'lucide-react';
 
+const createUniqueId = (prefix: string) =>
+  `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const createAccountNumber = () => String(Math.floor(10000000 + Math.random() * 9000000));
+
 interface AccountsViewProps {
   accounts: TradingAccount[];
   selectedAccountId: string;
@@ -54,7 +58,6 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
   accounts,
   selectedAccountId,
   onSelectAccount,
-  onNavigateToOverview,
   trades,
   onOpenSyncModal,
   onOpenImportModal,
@@ -74,12 +77,13 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
   const [traderName, setTraderName] = useState('benisson');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    const timer = setTimeout(() => {
       const saved = localStorage.getItem('apex_profile_name');
       if (saved && saved.trim()) {
         setTraderName(saved.trim());
       }
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Modal State
@@ -162,10 +166,10 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
       }
     } else {
       const newAcc: TradingAccount = {
-        id: `acc-${Date.now()}`,
+        id: createUniqueId('acc'),
         name: formName.trim() || 'Main Trading Account',
         broker: formBroker.trim() || 'FundingPips',
-        accountNumber: formAccountNumber.trim() || String(Math.floor(10000000 + Math.random() * 9000000)),
+        accountNumber: formAccountNumber.trim() || createAccountNumber(),
         accountType: formCategory,
         phase: formPhase,
         status: formStatus,
@@ -192,10 +196,9 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
   const [inspectTab, setInspectTab] = useState<'ALL' | 'EQUITY' | 'CALENDAR' | 'TRADES'>('ALL');
   const [inspectDateStr, setInspectDateStr] = useState<string | null>(null);
 
-  const currentInspectingAccount = useMemo(() => {
-    if (!inspectingAccount) return null;
-    return accounts.find((a) => a.id === inspectingAccount.id) || inspectingAccount;
-  }, [accounts, inspectingAccount]);
+  const currentInspectingAccount = inspectingAccount
+    ? accounts.find((a) => a.id === inspectingAccount.id) || inspectingAccount
+    : null;
 
   const inspectingTrades = useMemo(() => {
     if (!currentInspectingAccount) return [];

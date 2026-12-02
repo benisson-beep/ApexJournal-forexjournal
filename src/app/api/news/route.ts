@@ -3,7 +3,6 @@ import { ForexNewsEvent, NewsCalendarResponse } from '../../../types/trade';
 
 // Global server-side cache across requests to strictly protect Forex Factory rate limits
 declare global {
-  // eslint-disable-next-line no-var
   var __APEX_FF_NEWS_CACHE__:
     | {
         data: ForexNewsEvent[];
@@ -203,7 +202,8 @@ export async function GET(request: NextRequest) {
     };
 
     return NextResponse.json(responsePayload);
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('Unhandled error in /api/news route:', error);
     return NextResponse.json(
       {
@@ -212,7 +212,7 @@ export async function GET(request: NextRequest) {
         lastUpdated: new Date().toISOString(),
         cached: false,
         events: FALLBACK_CALENDAR,
-        error: error?.message || 'Server error',
+        error: message || 'Server error',
       },
       { status: 500 }
     );

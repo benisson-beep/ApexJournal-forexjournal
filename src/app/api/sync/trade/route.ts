@@ -25,6 +25,10 @@ function invalidPayload(message: string) {
   return NextResponse.json({ error: `Invalid payload. ${message}` }, { status: 400 });
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 /**
  * POST /api/sync/trade
  * Endpoint called by the MetaTrader 4 / MetaTrader 5 Expert Advisor
@@ -40,9 +44,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let body: Record<string, any>;
+    let body: Record<string, unknown>;
     try {
-      body = await request.json();
+      const payload: unknown = await request.json();
+      if (!isRecord(payload)) {
+        return invalidPayload('Body must be a JSON object.');
+      }
+      body = payload;
     } catch {
       return invalidPayload('Body must be valid JSON.');
     }

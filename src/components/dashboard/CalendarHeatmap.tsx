@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Trade } from '../../types/trade';
 import { buildMonthCalendar, DayPerformance } from '../../lib/analytics-math';
 import { useUserTimezone, getZonedDateParts, getTimezoneAbbr } from '../../lib/timezone';
@@ -33,18 +33,18 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
     return getZonedDateParts(new Date(), userTimezone);
   }, [trades, userTimezone]);
 
-  const [currentYear, setCurrentYear] = useState(() => defaultDateParts.year);
-  const [currentMonth, setCurrentMonth] = useState(() => defaultDateParts.month);
-
-  // Automatically keep latest trade's month in view when trades list changes
-  useEffect(() => {
-    if (trades.length > 0) {
-      const sorted = [...trades].sort((a, b) => new Date(b.closeTime).getTime() - new Date(a.closeTime).getTime());
-      const parts = getZonedDateParts(sorted[0].closeTime, userTimezone);
-      setCurrentYear(parts.year);
-      setCurrentMonth(parts.month);
-    }
-  }, [trades, userTimezone]);
+  const [monthOverride, setMonthOverride] = useState<{
+    trades: Trade[];
+    timezone: string;
+    year: number;
+    month: number;
+  } | null>(null);
+  const activeMonth =
+    monthOverride?.trades === trades && monthOverride.timezone === userTimezone
+      ? monthOverride
+      : defaultDateParts;
+  const currentYear = activeMonth.year;
+  const currentMonth = activeMonth.month;
 
   const weeks = useMemo(() => {
     return buildMonthCalendar(trades, currentYear, currentMonth, userTimezone);
@@ -52,26 +52,28 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
 
   const handlePrevMonth = () => {
     if (currentMonth === 0) {
-      setCurrentMonth(11);
-      setCurrentYear(currentYear - 1);
+      setMonthOverride({ trades, timezone: userTimezone, year: currentYear - 1, month: 11 });
     } else {
-      setCurrentMonth(currentMonth - 1);
+      setMonthOverride({ trades, timezone: userTimezone, year: currentYear, month: currentMonth - 1 });
     }
   };
 
   const handleNextMonth = () => {
     if (currentMonth === 11) {
-      setCurrentMonth(0);
-      setCurrentYear(currentYear + 1);
+      setMonthOverride({ trades, timezone: userTimezone, year: currentYear + 1, month: 0 });
     } else {
-      setCurrentMonth(currentMonth + 1);
+      setMonthOverride({ trades, timezone: userTimezone, year: currentYear, month: currentMonth + 1 });
     }
   };
 
   const handleGoToday = () => {
     const todayParts = getZonedDateParts(new Date(), userTimezone);
-    setCurrentYear(todayParts.year);
-    setCurrentMonth(todayParts.month);
+    setMonthOverride({
+      trades,
+      timezone: userTimezone,
+      year: todayParts.year,
+      month: todayParts.month,
+    });
   };
 
   // Month-wide totals

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { parseMetaTraderCsv } from '../../lib/statement-parser';
 import { Trade } from '../../types/trade';
-import { AlertCircle, Check, FileText, Upload, X } from 'lucide-react';
+import { AlertCircle, Check, Upload, X } from 'lucide-react';
 
 interface ImportStatementModalProps {
   isOpen: boolean;
@@ -47,7 +47,7 @@ export const ImportStatementModal: React.FC<ImportStatementModalProps> = ({
         setErrorMessage(null);
         setPreviewTrades(parsed);
       }
-    } catch (err) {
+    } catch {
       setErrorMessage('Failed to parse statement file.');
       setPreviewTrades([]);
     }

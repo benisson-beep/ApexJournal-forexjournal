@@ -34,13 +34,10 @@ interface AccountOverviewProps {
 export const AccountOverview: React.FC<AccountOverviewProps> = ({
   account,
   accounts,
-  onSelectAccount,
   stats,
   trades,
   onViewAllTrades,
-  onOpenNewTrade,
   onOpenSyncModal,
-  onSelectDate,
   selectedDateStr,
   onNavigateToAccounts,
 }) => {
