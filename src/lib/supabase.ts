@@ -120,9 +120,23 @@ const isMissingColumnError = (error: any) =>
 
 // --- Database Operations ---
 
-export async function fetchAccountsFromSupabase(userId?: string): Promise<TradingAccount[]> {
+type SupabaseFetchResult<T> = { data: T[]; error: string | null };
+
+const getFetchErrorMessage = (error: unknown): string => {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+  return String(error);
+};
+
+export async function fetchAccountsFromSupabase(
+  userId?: string
+): Promise<SupabaseFetchResult<TradingAccount>> {
   if (!userId) {
-    return [];
+    return { data: [], error: 'Cannot fetch accounts without an authenticated user ID.' };
   }
 
   try {
@@ -135,24 +149,28 @@ export async function fetchAccountsFromSupabase(userId?: string): Promise<Tradin
     if (error) {
       if (isMissingColumnError(error)) {
         console.warn(
-          'Supabase accounts table is missing user_id column or RLS is not configured yet. Returning empty list for safety. Run supabase/schema.sql to enable multi-user data isolation.'
+          'Supabase accounts table is missing user_id column or RLS is not configured yet. Run supabase/schema.sql to enable multi-user data isolation.'
         );
       } else {
         console.error('Error fetching user accounts from Supabase:', error);
       }
-      return [];
+      return { data: [], error: getFetchErrorMessage(error) };
     }
 
-    return (data || []).map(fromDbAccount);
+    if (!Array.isArray(data)) {
+      return { data: [], error: 'Supabase returned an invalid accounts response.' };
+    }
+
+    return { data: data.map(fromDbAccount), error: null };
   } catch (err) {
     console.error('Unexpected error fetching accounts from Supabase:', err);
-    return [];
+    return { data: [], error: getFetchErrorMessage(err) };
   }
 }
 
-export async function fetchTradesFromSupabase(userId?: string): Promise<Trade[]> {
+export async function fetchTradesFromSupabase(userId?: string): Promise<SupabaseFetchResult<Trade>> {
   if (!userId) {
-    return [];
+    return { data: [], error: 'Cannot fetch trades without an authenticated user ID.' };
   }
 
   try {
@@ -165,18 +183,22 @@ export async function fetchTradesFromSupabase(userId?: string): Promise<Trade[]>
     if (error) {
       if (isMissingColumnError(error)) {
         console.warn(
-          'Supabase trades table is missing user_id column or RLS is not configured yet. Returning empty list for safety. Run supabase/schema.sql to enable multi-user data isolation.'
+          'Supabase trades table is missing user_id column or RLS is not configured yet. Run supabase/schema.sql to enable multi-user data isolation.'
         );
       } else {
         console.error('Error fetching user trades from Supabase:', error);
       }
-      return [];
+      return { data: [], error: getFetchErrorMessage(error) };
     }
 
-    return (data || []).map(fromDbTrade);
+    if (!Array.isArray(data)) {
+      return { data: [], error: 'Supabase returned an invalid trades response.' };
+    }
+
+    return { data: data.map(fromDbTrade), error: null };
   } catch (err) {
     console.error('Unexpected error fetching trades from Supabase:', err);
-    return [];
+    return { data: [], error: getFetchErrorMessage(err) };
   }
 }
 

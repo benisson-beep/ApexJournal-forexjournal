@@ -46,6 +46,9 @@ export default function DashboardPage() {
   const [calendarAccountId, setCalendarAccountId] = useState<string>('ALL');
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
   const [hasMounted, setHasMounted] = useState<boolean>(false);
+  const [syncWarning, setSyncWarning] = useState<string | null>(null);
+  const [syncRetryCount, setSyncRetryCount] = useState<number>(0);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
@@ -75,7 +78,6 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!user) return;
     setHasMounted(true);
-    let isSubscribed = true;
 
     // 1. Initial immediate restore from user-scoped localStorage
     try {
@@ -117,23 +119,46 @@ export default function DashboardPage() {
     } catch (err) {
       console.error('Failed to restore journal state from localStorage', err);
     }
+  }, [user, accountsStorageKey, tradesStorageKey]);
 
-    // 2. Fetch from Supabase with strict user scoping
+  // 2. Fetch from Supabase with strict user scoping
+  useEffect(() => {
+    if (!user) return;
+    let isSubscribed = true;
+    setIsSyncing(true);
+
     async function syncWithSupabase() {
       try {
-        const [dbAccounts, dbTrades] = await Promise.all([
+        const [accountsResult, tradesResult] = await Promise.all([
           fetchAccountsFromSupabase(user?.id),
           fetchTradesFromSupabase(user?.id),
         ]);
 
         if (!isSubscribed) return;
 
-        // Authoritatively align state with the user's database records
-        setAccounts(dbAccounts);
-        setSelectedAccountId(dbAccounts.length > 0 ? dbAccounts[0].id : '');
-        setTrades(dbTrades);
+        if (accountsResult.error === null) {
+          setAccounts(accountsResult.data);
+          setSelectedAccountId(accountsResult.data.length > 0 ? accountsResult.data[0].id : '');
+        }
+        if (tradesResult.error === null) {
+          setTrades(tradesResult.data);
+        }
+
+        const errors = [
+          accountsResult.error && `Accounts: ${accountsResult.error}`,
+          tradesResult.error && `Trades: ${tradesResult.error}`,
+        ].filter((error): error is string => Boolean(error));
+        setSyncWarning(errors.length > 0 ? errors.join(' ') : null);
       } catch (err) {
         console.error('Failed to sync with Supabase:', err);
+        if (isSubscribed) {
+          const message = err instanceof Error ? err.message : String(err);
+          setSyncWarning(message);
+        }
+      } finally {
+        if (isSubscribed) {
+          setIsSyncing(false);
+        }
       }
     }
 
@@ -142,7 +167,7 @@ export default function DashboardPage() {
     return () => {
       isSubscribed = false;
     };
-  }, [user, accountsStorageKey, tradesStorageKey]);
+  }, [user, syncRetryCount]);
 
   // Sync accounts to localStorage cache
   useEffect(() => {
@@ -328,7 +353,11 @@ export default function DashboardPage() {
       const ok = await saveAccountToSupabase(newAccount, user?.id);
       if (ok && user?.id) {
         const refreshed = await fetchAccountsFromSupabase(user.id);
-        const created = refreshed.find((a) => a.id === newAccount.id);
+        if (refreshed.error) {
+          setSyncWarning(`Accounts: ${refreshed.error}`);
+          return;
+        }
+        const created = refreshed.data.find((a) => a.id === newAccount.id);
         if (created) {
           setAccounts((prev) => prev.map((a) => (a.id === newAccount.id ? created : a)));
         }
@@ -459,6 +488,38 @@ export default function DashboardPage() {
 
         {/* Main Dashboard Workspace */}
         <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-7">
+          {syncWarning && (
+            <div
+              role="alert"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3"
+            >
+              <div>
+                <p className="text-sm font-semibold text-amber-300">
+                  Cloud sync warning: showing cached records
+                </p>
+                <p className="mt-1 text-xs text-amber-200/75">{syncWarning}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSyncWarning(null)}
+                  aria-label="Dismiss cloud sync warning"
+                  className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/[0.06]"
+                >
+                  Dismiss
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSyncRetryCount((count) => count + 1)}
+                  disabled={isSyncing}
+                  className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-400/20 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isSyncing ? 'Retrying...' : 'Retry'}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* View 1: Performance & Accounts Overview */}
           {activeTab === 'OVERVIEW' && (
             <AccountOverview

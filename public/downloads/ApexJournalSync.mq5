@@ -14,16 +14,22 @@ input group "=== ApexJournal Connection Settings ==="
 input string   InpApiKey      = "";                                      // Your account's sync API key (aj_live_...)
 input string   InpWebhookUrl  = "http://localhost:3000/api/sync/trade";  // Webhook URL (use your HTTPS production domain)
 input string   InpAccountId   = "";                                      // Optional label (the account is resolved from the API key)
-input bool     InpSyncHistoryOnStart = true;                             // First run only: sync last 24h of closed trades
+input bool     InpSyncHistoryOnStart = true;                             // First run only: sync the configured history window
+input int      InpLookbackDays = 14;                                     // Days of trade history to scan for unsent deals (default 14 days)
+input int      InpBrokerUtcOffsetHours = 999;                            // Broker server GMT offset in hours (999 = auto-detect)
 
 //--- Constants
-#define AJ_LOOKBACK_SEC      86400   // History window scanned for unsent deals (24h)
 #define AJ_RETRY_DELAY_SEC   30      // Pause after a failed send before trying again
 #define AJ_HTTP_TIMEOUT_MS   5000
 
 //--- Global Variables
 ulong    LastProcessedDeal = 0;
 datetime g_NextAttempt     = 0;
+
+int GetLookbackSeconds()
+{
+   return MathMax(1, InpLookbackDays) * 86400;
+}
 
 //+------------------------------------------------------------------+
 //| Persistence helpers (terminal global variables)                  |
@@ -75,7 +81,7 @@ void LoadLastProcessedDeal()
    }
    else if(InpSyncHistoryOnStart)
    {
-      LastProcessedDeal = 0; // first run: last 24h will be sent
+      LastProcessedDeal = 0; // first run: configured history window will be sent
    }
    else
    {
@@ -108,12 +114,13 @@ string JsonEscape(const string text)
    return out;
 }
 
-// Broker server time -> UTC offset in seconds (rounded to 15 minutes
-// to absorb small clock drift between server time and the PC clock)
+// Broker server time -> UTC offset in seconds
 long GetServerUtcOffsetSeconds()
 {
-   long diff = (long)(TimeTradeServer() - TimeGMT());
-   return (long)(MathRound((double)diff / 900.0) * 900.0);
+   if(InpBrokerUtcOffsetHours != 999)
+      return (long)InpBrokerUtcOffsetHours * 3600;
+
+   return (long)(MathRound((double)(TimeTradeServer() - TimeGMT()) / 60.0) * 60.0);
 }
 
 // Converts a broker-server datetime to "YYYY-MM-DDTHH:MM:SSZ" (UTC)
@@ -187,7 +194,7 @@ int OnInit()
    LoadLastProcessedDeal();
 
    // Catch up on anything not yet sent (never re-sends deals <= LastProcessedDeal)
-   SyncRecentDeals(AJ_LOOKBACK_SEC);
+   SyncRecentDeals(GetLookbackSeconds());
 
    EventSetTimer(5); // 5-second periodic check as safety net / retry loop
    Print("[ApexJournal] Real-time trade synchronization active.");
@@ -209,7 +216,7 @@ void OnDeinit(const int reason)
 //+------------------------------------------------------------------+
 void OnTimer()
 {
-   SyncRecentDeals(AJ_LOOKBACK_SEC);
+   SyncRecentDeals(GetLookbackSeconds());
 }
 
 //+------------------------------------------------------------------+
@@ -228,7 +235,7 @@ void OnTradeTransaction(const MqlTradeTransaction& trans,
    if(IsClosingEntry(entry))
    {
       // Send via the ordered pipeline so LastProcessedDeal never skips a failed deal
-      SyncRecentDeals(AJ_LOOKBACK_SEC);
+      SyncRecentDeals(GetLookbackSeconds());
    }
 }
 
