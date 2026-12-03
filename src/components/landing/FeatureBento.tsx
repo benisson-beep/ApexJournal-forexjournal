@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Brain, Calendar, Database, ShieldAlert, Target, Terminal, TrendingUp, Zap } from 'lucide-react';
+import { Brain, Calendar, Target, Zap } from 'lucide-react';
 
 export const FeatureBento: React.FC = () => {
   return (
@@ -15,7 +15,7 @@ export const FeatureBento: React.FC = () => {
           Everything You Need to Trade Like a Quant Firm
         </h2>
         <p className="text-sm text-slate-400">
-          Generic spreadsheets and traditional accounting software don't understand lot sizing, pip mechanics, or execution psychology. ApexJournal was engineered specifically for serious Forex and prop traders.
+          Generic spreadsheets and traditional accounting software don&apos;t understand lot sizing, pip mechanics, or execution psychology. ApexJournal was engineered specifically for serious Forex and prop traders.
         </p>
       </div>
 
@@ -42,11 +42,11 @@ export const FeatureBento: React.FC = () => {
               <span className="text-emerald-400">200 OK (142ms)</span>
             </div>
             <p><span className="text-purple-400">&#123;</span></p>
-            <p className="pl-4"><span className="text-slate-400">"ticket":</span> <span className="text-amber-300">"74819201"</span>,</p>
-            <p className="pl-4"><span className="text-slate-400">"symbol":</span> <span className="text-emerald-400">"EURUSD"</span>,</p>
-            <p className="pl-4"><span className="text-slate-400">"direction":</span> <span className="text-emerald-400">"BUY"</span>, <span className="text-slate-400">"lots":</span> <span className="text-amber-300">5.0</span>,</p>
-            <p className="pl-4"><span className="text-slate-400">"pips":</span> <span className="text-emerald-400">+52.0</span>, <span className="text-slate-400">"rMultiple":</span> <span className="text-emerald-400">+2.60R</span>,</p>
-            <p className="pl-4"><span className="text-slate-400">"netPnl":</span> <span className="text-emerald-400">+$2,552.50</span></p>
+            <p className="pl-4"><span className="text-slate-400">&quot;ticket&quot;:</span> <span className="text-amber-300">&quot;74819201&quot;</span>,</p>
+            <p className="pl-4"><span className="text-slate-400">&quot;symbol&quot;:</span> <span className="text-emerald-400">&quot;EURUSD&quot;</span>,</p>
+            <p className="pl-4"><span className="text-slate-400">&quot;direction&quot;:</span> <span className="text-emerald-400">&quot;BUY&quot;</span>, <span className="text-slate-400">&quot;lots&quot;:</span> <span className="text-amber-300">5.0</span>,</p>
+            <p className="pl-4"><span className="text-slate-400">&quot;pips&quot;:</span> <span className="text-emerald-400">+52.0</span>, <span className="text-slate-400">&quot;rMultiple&quot;:</span> <span className="text-emerald-400">+2.60R</span>,</p>
+            <p className="pl-4"><span className="text-slate-400">&quot;netPnl&quot;:</span> <span className="text-emerald-400">+$2,552.50</span></p>
             <p><span className="text-purple-400">&#125;</span></p>
           </div>
         </div>
@@ -58,7 +58,7 @@ export const FeatureBento: React.FC = () => {
               <Brain className="w-5 h-5" />
             </div>
             <h3 className="text-xl font-bold text-slate-100">
-              Measure Your Exact "Cost of Mistakes"
+              Measure Your Exact &quot;Cost of Mistakes&quot;
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
               Tag your emotional mistakes like FOMO, revenge trading, or moving stop losses. ApexJournal quantifies the exact dollar amount you surrender to undisciplined executions.

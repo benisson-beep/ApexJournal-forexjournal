@@ -57,7 +57,7 @@ export const LandingFooter: React.FC = () => {
               </li>
               <li>
                 <Link href="/dashboard" className="hover:text-slate-100 transition-colors flex items-center gap-1.5">
-                  <span>What's New</span>
+                  <span>What&apos;s New</span>
                   <span className="text-[9px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1 py-0.2 rounded font-mono">v1.2</span>
                 </Link>
               </li>

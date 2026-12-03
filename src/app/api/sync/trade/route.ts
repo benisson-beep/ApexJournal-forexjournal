@@ -21,6 +21,12 @@ function toNumber(value: unknown): number {
   return typeof value === 'number' ? value : parseFloat(String(value));
 }
 
+function toDate(value: unknown): Date | null {
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 function invalidPayload(message: string) {
   return NextResponse.json({ error: `Invalid payload. ${message}` }, { status: 400 });
 }
@@ -100,13 +106,15 @@ export async function POST(request: NextRequest) {
     const numGrossPnl = toNumber(profit) || 0;
     const numNetPnl = Number((numGrossPnl + numCommission + numSwap).toFixed(2));
 
-    const closeDate = close_time ? new Date(close_time) : new Date();
-    if (Number.isNaN(closeDate.getTime())) {
+    const closeDate = close_time ? toDate(close_time) : new Date();
+    if (!closeDate) {
       return invalidPayload('close_time is not a valid date.');
     }
 
-    const openDate = open_time ? new Date(open_time) : new Date(closeDate.getTime() - 3600000);
-    if (Number.isNaN(openDate.getTime())) {
+    const openDate = open_time
+      ? toDate(open_time)
+      : new Date(closeDate.getTime() - 3600000);
+    if (!openDate) {
       return invalidPayload('open_time is not a valid date.');
     }
 

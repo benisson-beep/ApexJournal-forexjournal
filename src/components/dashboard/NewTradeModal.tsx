@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Direction, SessionType, Trade, TradeTag, TradingAccount } from '../../types/trade';
 import { calculatePips, calculateRMultiple, calculateEstimatedPnl } from '../../lib/forex-math';
 import {
@@ -10,7 +10,7 @@ import {
   parseLocalToUtcIso,
   getTimezoneAbbr,
 } from '../../lib/timezone';
-import { AlertCircle, Check, Plus, Tag, X, Wallet } from 'lucide-react';
+import { AlertCircle, Check, Plus, X, Wallet } from 'lucide-react';
 
 interface NewTradeModalProps {
   isOpen: boolean;
@@ -33,10 +33,14 @@ const COMMON_TAGS: { name: string; type: 'SETUP' | 'MISTAKE' | 'CUSTOM' }[] = [
   { name: 'Overleveraged', type: 'MISTAKE' },
 ];
 
+const createTagId = () => `tag-${Date.now()}-${Math.random()}`;
+
+const EMPTY_ACCOUNTS: TradingAccount[] = [];
+
 export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   isOpen,
   accountId,
-  accounts = [],
+  accounts = EMPTY_ACCOUNTS,
   onClose,
   onSaveTrade,
   initialNotes,
@@ -45,13 +49,13 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   const userTimezone = useUserTimezone();
   const tzAbbr = getTimezoneAbbr(userTimezone);
 
-  const getInitialDate = () => {
+  const getInitialDate = useCallback(() => {
     return getDateStrInTimezone(new Date(), userTimezone);
-  };
+  }, [userTimezone]);
 
-  const getInitialTime = () => {
+  const getInitialTime = useCallback(() => {
     return getTimeStrInTimezone(new Date(), userTimezone);
-  };
+  }, [userTimezone]);
 
   const [selectedAccId, setSelectedAccId] = useState<string>(accountId);
   const [symbol, setSymbol] = useState('');
@@ -72,7 +76,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   const [notes, setNotes] = useState('');
   const isInitialLoadRef = React.useRef(true);
 
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setSymbol('');
     setDirection('BUY');
     setLotSize('');
@@ -86,11 +90,12 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
     setSession('London');
     setSelectedTags([]);
     setNotes('');
-  };
+  }, [getInitialDate, getInitialTime]);
 
   // Populate form with editing trade or reset when modal opens
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
       isInitialLoadRef.current = true;
       if (editingTrade) {
         if (editingTrade.accountId) {
@@ -128,8 +133,9 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
           setNotes(initialNotes);
         }
       }
-    }
-  }, [isOpen, editingTrade, accountId, accounts, initialNotes]);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [isOpen, editingTrade, accountId, accounts, initialNotes, resetForm, userTimezone]);
 
   const handleClose = () => {
     resetForm();
@@ -149,14 +155,17 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       isInitialLoadRef.current = false;
       return;
     }
-    const numLots = parseFloat(lotSize);
-    const numOpen = parseFloat(openPrice);
-    const numClose = parseFloat(closePrice);
+    const timer = setTimeout(() => {
+      const numLots = parseFloat(lotSize);
+      const numOpen = parseFloat(openPrice);
+      const numClose = parseFloat(closePrice);
 
-    if (symbol && numLots > 0 && numOpen > 0 && numClose > 0) {
-      const estimated = calculateEstimatedPnl(symbol, direction, numOpen, numClose, numLots);
-      setNetPnl(String(estimated));
-    }
+      if (symbol && numLots > 0 && numOpen > 0 && numClose > 0) {
+        const estimated = calculateEstimatedPnl(symbol, direction, numOpen, numClose, numLots);
+        setNetPnl(String(estimated));
+      }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [symbol, direction, lotSize, openPrice, closePrice]);
 
   // Auto-recalculate pips and R-multiple live if prices exist
@@ -177,7 +186,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
     } else {
       setSelectedTags([
         ...selectedTags,
-        { id: `tag-${Date.now()}-${Math.random()}`, name: tagTemplate.name, type: tagTemplate.type },
+        { id: createTagId(), name: tagTemplate.name, type: tagTemplate.type },
       ]);
     }
   };

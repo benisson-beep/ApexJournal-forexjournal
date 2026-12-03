@@ -228,7 +228,7 @@ function RegisterForm() {
             <div className="space-y-2">
               <h2 className="text-lg font-bold">Check your inbox</h2>
               <p className="text-xs text-slate-400 leading-relaxed">
-                We've sent a verification link to <strong className="text-white font-mono">{email}</strong>.
+                We&apos;ve sent a verification link to <strong className="text-white font-mono">{email}</strong>.
                 Please click the link in the email to activate your account and start journaling.
               </p>
             </div>
@@ -286,7 +286,7 @@ function RegisterForm() {
                           <span>1-Click Fix in your Supabase Dashboard:</span>
                         </div>
                         <p className="text-[11px] leading-relaxed">
-                          Supabase's default shared email service limits projects to 3 emails/hour. To allow <strong>instant unlimited signups</strong> without email confirmation:
+                          Supabase&apos;s default shared email service limits projects to 3 emails/hour. To allow <strong>instant unlimited signups</strong> without email confirmation:
                         </p>
                         <ol className="list-decimal list-inside space-y-1 pl-1 font-medium">
                           <li>Open your <strong>Supabase Dashboard</strong>.</li>

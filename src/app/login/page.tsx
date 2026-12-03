@@ -460,7 +460,7 @@ function LoginForm() {
               isDarkMode ? 'text-slate-400' : 'text-slate-600'
             }`}
           >
-            Don't have an account yet?{' '}
+            Don&apos;t have an account yet?{' '}
             <Link
               href="/register"
               className="text-[#2563eb] hover:text-blue-500 font-semibold transition-colors"

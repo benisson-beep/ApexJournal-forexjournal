@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Header } from '../../components/dashboard/Header';
 import { Sidebar, DashboardTab } from '../../components/dashboard/Sidebar';
@@ -45,11 +45,7 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<DashboardTab>('OVERVIEW');
   const [calendarAccountId, setCalendarAccountId] = useState<string>('ALL');
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
-  const hasMounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false
-  );
+  const [hasMounted, setHasMounted] = useState(false);
   const [syncWarning, setSyncWarning] = useState<string | null>(null);
   const [syncRetryCount, setSyncRetryCount] = useState<number>(0);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -79,7 +75,7 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!user) return;
 
-    // 1. Initial immediate restore from user-scoped localStorage
+    const timer = setTimeout(() => {
     try {
       const savedAccounts = localStorage.getItem(accountsStorageKey);
       if (savedAccounts) {
@@ -116,9 +112,13 @@ export default function DashboardPage() {
       } else {
         setTrades([]);
       }
+      setHasMounted(true);
     } catch (err) {
       console.error('Failed to restore journal state from localStorage', err);
+      setHasMounted(true);
     }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [user, accountsStorageKey, tradesStorageKey]);
 
   // 2. Fetch from Supabase with strict user scoping

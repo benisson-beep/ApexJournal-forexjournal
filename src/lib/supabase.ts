@@ -1,11 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import {
-  AccountCategory,
-  AccountStatus,
-  Direction,
-  SessionType,
   Trade,
-  TradeStatus,
   TradeTag,
   TradingAccount,
 } from '../types/trade';
@@ -22,6 +17,9 @@ type DbRow = Record<string, unknown>;
 
 const isOneOf = <T extends string>(value: unknown, values: readonly T[]): value is T =>
   values.some((candidate) => candidate === value);
+
+const enumFromDb = <T extends string>(value: unknown, values: readonly T[], fallback: T): T =>
+  isOneOf(value, values) ? value : fallback;
 
 const stringFromDb = (value: unknown, fallback = ''): string =>
   typeof value === 'string' ? value : fallback;
@@ -75,13 +73,13 @@ export const fromDbAccount = (row: DbRow): TradingAccount => ({
   isLive: Boolean(row.is_live),
   syncEnabled: Boolean(row.sync_enabled),
   syncApiKey: stringFromDb(row.sync_api_key) || undefined,
-  accountType: isOneOf(row.account_type, ['PROP_CHALLENGE', 'PROP_FUNDED', 'LIVE_BROKER', 'DEMO'])
-    ? row.account_type
-    : 'PROP_CHALLENGE',
+  accountType: enumFromDb(
+    row.account_type,
+    ['PROP_CHALLENGE', 'PROP_FUNDED', 'LIVE_BROKER', 'DEMO'] as const,
+    'PROP_CHALLENGE'
+  ),
   phase: stringFromDb(row.phase, 'Phase 1'),
-  status: isOneOf(row.status, ['ACTIVE', 'PASSED', 'BREACHED', 'ARCHIVED'])
-    ? row.status
-    : 'ACTIVE',
+  status: enumFromDb(row.status, ['ACTIVE', 'PASSED', 'BREACHED', 'ARCHIVED'] as const, 'ACTIVE'),
 });
 
 export const toDbTrade = (trade: Trade, userId?: string) => {
@@ -121,7 +119,7 @@ export const fromDbTrade = (row: DbRow): Trade => ({
   ticket: stringFromDb(row.ticket),
   accountId: stringFromDb(row.account_id),
   symbol: stringFromDb(row.symbol, 'EURUSD'),
-  direction: isOneOf(row.direction, ['BUY', 'SELL']) ? row.direction : 'BUY',
+  direction: enumFromDb(row.direction, ['BUY', 'SELL'] as const, 'BUY'),
   lotSize: Number(row.lot_size) || 0,
   openPrice: Number(row.open_price) || 0,
   closePrice: Number(row.close_price) || 0,
@@ -133,12 +131,10 @@ export const fromDbTrade = (row: DbRow): Trade => ({
   swap: Number(row.swap) || 0,
   netPnl: Number(row.net_pnl) || 0,
   rMultiple: row.r_multiple != null ? Number(row.r_multiple) : undefined,
-  status: isOneOf(row.status, ['WIN', 'LOSS', 'BE']) ? row.status : 'BE',
+  status: enumFromDb(row.status, ['WIN', 'LOSS', 'BE'] as const, 'BE'),
   openTime: stringFromDb(row.open_time, new Date().toISOString()),
   closeTime: stringFromDb(row.close_time, new Date().toISOString()),
-  session: isOneOf(row.session, ['London', 'New York', 'Asian', 'Overlap'])
-    ? row.session
-    : 'New York',
+  session: enumFromDb(row.session, ['London', 'New York', 'Asian', 'Overlap'] as const, 'New York'),
   tags: Array.isArray(row.tags) ? row.tags.filter(isTradeTag) : [],
   notes: stringFromDb(row.notes) || undefined,
   chartUrl: stringFromDb(row.chart_url) || undefined,

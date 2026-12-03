@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 
 interface Partner {
   name: string;
@@ -127,11 +128,13 @@ export const PropFirmStrip: React.FC = () => {
               className={`flex items-center gap-4 bg-black border border-white/10 ${partner.glowColor} transition-all duration-200 px-6 py-4 sm:py-5 rounded-2xl cursor-default shrink-0 group hover:border-white/25`}
             >
               <div className="p-2 rounded-xl bg-[#080c14] border border-white/10 group-hover:scale-105 transition-transform flex items-center justify-center min-w-[44px] h-12">
-                <img
+                <Image
                   src={partner.logoSrc}
                   alt={partner.name}
+                  width={140}
+                  height={40}
+                  unoptimized
                   className={partner.imgClassName || 'w-8 h-8 object-contain'}
-                  loading="lazy"
                 />
               </div>
               <div className="text-left">
@@ -157,11 +160,13 @@ export const PropFirmStrip: React.FC = () => {
               className={`flex items-center gap-4 bg-black border border-white/10 ${partner.glowColor} transition-all duration-200 px-6 py-4 sm:py-5 rounded-2xl cursor-default shrink-0 group hover:border-white/25`}
             >
               <div className="p-2 rounded-xl bg-[#080c14] border border-white/10 group-hover:scale-105 transition-transform flex items-center justify-center min-w-[44px] h-12">
-                <img
+                <Image
                   src={partner.logoSrc}
                   alt={partner.name}
+                  width={140}
+                  height={40}
+                  unoptimized
                   className={partner.imgClassName || 'w-8 h-8 object-contain'}
-                  loading="lazy"
                 />
               </div>
               <div className="text-left">

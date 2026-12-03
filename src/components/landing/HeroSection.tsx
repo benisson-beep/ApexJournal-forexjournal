@@ -4,14 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
-  ArrowUpRight,
-  BarChart2,
   CheckCircle2,
-  DollarSign,
-  Play,
-  Shield,
-  Target,
-  Zap,
 } from 'lucide-react';
 
 export const HeroSection: React.FC = () => {

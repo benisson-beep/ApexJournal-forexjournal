@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Calendar,
   Clock,
@@ -122,7 +122,7 @@ export const NewsCalendarView: React.FC<NewsCalendarViewProps> = ({
   }, []);
 
   // Fetch news from /api/news
-  const fetchNews = async (force: boolean = false) => {
+  const fetchNews = useCallback(async (force: boolean = false) => {
     if (force) {
       setIsRefreshing(true);
     } else {
@@ -176,31 +176,43 @@ export const NewsCalendarView: React.FC<NewsCalendarViewProps> = ({
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  };
-
-  useEffect(() => {
-    fetchNews();
   }, []);
 
-  // Calculate local date string YYYY-MM-DD in user operational timezone
-  const formatLocalDateKey = (d: Date) => getDateStrInTimezone(d, userTimezone);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchNews();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchNews]);
 
-  const todayStr = useMemo(() => formatLocalDateKey(currentTime), [currentTime, userTimezone]);
+  // Calculate local date string YYYY-MM-DD in user operational timezone
+  const formatLocalDateKey = useCallback(
+    (d: Date) => getDateStrInTimezone(d, userTimezone),
+    [userTimezone]
+  );
+
+  const todayStr = useMemo(
+    () => formatLocalDateKey(currentTime),
+    [currentTime, formatLocalDateKey]
+  );
   const tomorrowStr = useMemo(() => {
     const tm = new Date(currentTime.getTime() + 86400000);
     return formatLocalDateKey(tm);
-  }, [currentTime, userTimezone]);
+  }, [currentTime, formatLocalDateKey]);
 
-  const getEventDateKey = (dateStr: string) => {
-    try {
-      return getDateStrInTimezone(dateStr, userTimezone) || 'Unknown';
-    } catch {
-      return 'Unknown';
-    }
-  };
+  const getEventDateKey = useCallback(
+    (dateStr: string) => {
+      try {
+        return getDateStrInTimezone(dateStr, userTimezone) || 'Unknown';
+      } catch {
+        return 'Unknown';
+      }
+    },
+    [userTimezone]
+  );
 
   // Distinct day categorization (Past vs Today vs Upcoming)
-  const { allDates, pastDates, upcomingDates, todayItem, tomorrowItem, otherUpcomingDates } = useMemo(() => {
+  const { todayItem, tomorrowItem, otherUpcomingDates } = useMemo(() => {
     const map = new Map<string, { dateStr: string; label: string; count: number; isPast: boolean; isToday: boolean; isTomorrow: boolean }>();
     events.forEach((ev) => {
       const key = getEventDateKey(ev.date);
@@ -238,17 +250,17 @@ export const NewsCalendarView: React.FC<NewsCalendarViewProps> = ({
       tomorrowItem: tomorrow,
       otherUpcomingDates: otherUpcoming,
     };
-  }, [events, todayStr, tomorrowStr]);
+  }, [events, todayStr, tomorrowStr, getEventDateKey, userTimezone]);
 
   // Active / Upcoming releases count (excluding past days)
   const activeEventsCount = useMemo(() => {
     return events.filter((ev) => getEventDateKey(ev.date) >= todayStr).length;
-  }, [events, todayStr]);
+  }, [events, todayStr, getEventDateKey]);
 
   // High Impact count for active releases
   const activeHighImpactCount = useMemo(() => {
     return events.filter((e) => e.impact === 'High' && getEventDateKey(e.date) >= todayStr).length;
-  }, [events, todayStr]);
+  }, [events, todayStr, getEventDateKey]);
 
   // Next upcoming high impact event
   const nextHighImpactEvent = useMemo(() => {
@@ -308,10 +320,19 @@ export const NewsCalendarView: React.FC<NewsCalendarViewProps> = ({
 
       return true;
     });
-  }, [events, selectedImpacts, selectedCurrencies, selectedDay, searchQuery, todayStr, tomorrowStr]);
+  }, [
+    events,
+    selectedImpacts,
+    selectedCurrencies,
+    selectedDay,
+    searchQuery,
+    todayStr,
+    tomorrowStr,
+    getEventDateKey,
+  ]);
 
   // Group filtered events by Day and sort them chronologically
-  const { allSortedGroups, pastGroups, upcomingGroups } = useMemo(() => {
+  const { allSortedGroups } = useMemo(() => {
     const groups: Record<string, { label: string; dateKey: string; date: Date; items: ForexNewsEvent[] }> = {};
 
     filteredEvents.forEach((ev) => {
@@ -355,7 +376,7 @@ export const NewsCalendarView: React.FC<NewsCalendarViewProps> = ({
     const upcoming = allSorted.filter((g) => g.dateKey >= todayStr);
 
     return { allSortedGroups: allSorted, pastGroups: past, upcomingGroups: upcoming };
-  }, [filteredEvents, todayStr]);
+  }, [filteredEvents, todayStr, getEventDateKey, userTimezone]);
 
   // Final displayed day groups (showing only one day at a time)
   const displayedGroups = useMemo(() => {

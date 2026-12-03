@@ -81,7 +81,7 @@ function ForgotPasswordForm() {
             Reset your password
           </h1>
           <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-            Enter your email and we'll send you a secure recovery link
+            Enter your email and we&apos;ll send you a secure recovery link
           </p>
         </div>
 

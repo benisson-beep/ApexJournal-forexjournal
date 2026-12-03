@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 export const PricingSection: React.FC = () => {
   const [annualBilling, setAnnualBilling] = useState(true);
@@ -128,7 +128,7 @@ export const PricingSection: React.FC = () => {
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>"Cost of Mistakes" & Discipline Analyzer</span>
+                <span>&quot;Cost of Mistakes&quot; & Discipline Analyzer</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-emerald-400 shrink-0" />
