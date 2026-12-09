@@ -17,7 +17,7 @@ interface AuthContextType {
     fullName?: string
   ) => Promise<{ error: AuthError | null; user: User | null; session: Session | null }>;
   signInWithGoogle: () => Promise<{ error: AuthError | null }>;
-  signOut: () => Promise<void>;
+  signOut: () => Promise<{ error: AuthError | null }>;
   resetPassword: (email: string) => Promise<{ error: AuthError | null }>;
   updatePassword: (password: string) => Promise<{ error: AuthError | null }>;
   resendVerification: (email: string) => Promise<{ error: AuthError | null }>;
@@ -56,6 +56,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     let isMounted = true;
+    let hasReceivedAuthEvent = false;
 
     // 1. Fetch Supabase auth provider settings
     async function checkAuthSettings() {
@@ -91,7 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (error) {
           console.error('Error fetching Supabase session:', error);
         }
-        if (isMounted) {
+        if (isMounted && !hasReceivedAuthEvent) {
           setSession(data.session);
           setUser(data.session?.user ?? null);
           setIsLoading(false);
@@ -111,6 +112,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, newSession) => {
       if (!isMounted) return;
+      hasReceivedAuthEvent = true;
       setSession(newSession);
       setUser(newSession?.user ?? null);
       setIsLoading(false);
@@ -241,12 +243,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     try {
-      await supabase.auth.signOut();
-    } catch (err) {
-      console.error('Error signing out:', err);
-    } finally {
+      const { error } = await supabase.auth.signOut();
+      if (error) return { error };
+
       setUser(null);
       setSession(null);
+      return { error: null };
+    } catch (err) {
+      console.error('Error signing out:', err);
+      return { error: toAuthError(err) };
     }
   };
 

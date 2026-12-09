@@ -13,6 +13,9 @@ function AuthCallbackContent() {
 
   useEffect(() => {
     let isMounted = true;
+    let redirectTimer: ReturnType<typeof setTimeout> | undefined;
+    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+    let unsubscribe: (() => void) | undefined;
 
     async function processAuth() {
       // 1. Check if Supabase sent an error in query params
@@ -32,7 +35,7 @@ function AuthCallbackContent() {
             'Google rejected the credentials (Unable to exchange external code). Please verify your Google Client Secret in Supabase, and ensure your email is added under "Test users" in Google Cloud Console OAuth consent screen.';
         }
 
-        setTimeout(() => {
+        redirectTimer = setTimeout(() => {
           router.replace(`/login?error=${encodeURIComponent(userFriendlyError)}`);
         }, 3000);
         return;
@@ -46,31 +49,27 @@ function AuthCallbackContent() {
         }
         try {
           const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+          if (!isMounted) return;
           if (error) {
             console.error('Error exchanging code for session:', error);
-            if (isMounted) {
-              setErrorMessage(error.message);
-            }
-            setTimeout(() => {
+            setErrorMessage(error.message);
+            redirectTimer = setTimeout(() => {
               router.replace(`/login?error=${encodeURIComponent(error.message)}`);
             }, 2500);
             return;
           }
 
           if (data?.session) {
-            if (isMounted) {
-              setStatusText('Session verified! Redirecting to dashboard...');
-            }
+            setStatusText('Session verified! Redirecting to dashboard...');
             router.replace('/dashboard');
             return;
           }
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : 'Failed to exchange authorization code.';
           console.error('Unexpected error exchanging code:', err);
-          if (isMounted) {
-            setErrorMessage(message);
-          }
-          setTimeout(() => {
+          if (!isMounted) return;
+          setErrorMessage(message);
+          redirectTimer = setTimeout(() => {
             router.replace(`/login?error=${encodeURIComponent(message)}`);
           }, 2500);
           return;
@@ -78,11 +77,18 @@ function AuthCallbackContent() {
       }
 
       // 3. Check if session already exists in client storage
-      const { data: sessionData } = await supabase.auth.getSession();
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (!isMounted) return;
+      if (sessionError) {
+        console.error('Error reading Supabase session in callback:', sessionError);
+        setErrorMessage(sessionError.message);
+        redirectTimer = setTimeout(() => {
+          router.replace(`/login?error=${encodeURIComponent(sessionError.message)}`);
+        }, 2500);
+        return;
+      }
       if (sessionData?.session) {
-        if (isMounted) {
-          setStatusText('Welcome back! Redirecting to dashboard...');
-        }
+        setStatusText('Welcome back! Redirecting to dashboard...');
         router.replace('/dashboard');
         return;
       }
@@ -91,31 +97,28 @@ function AuthCallbackContent() {
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((event, session) => {
-        if (session) {
-          if (isMounted) {
-            setStatusText('Authentication successful! Loading journal...');
-          }
+        if (isMounted && session) {
+          setStatusText('Authentication successful! Loading journal...');
           router.replace('/dashboard');
         }
       });
+      unsubscribe = () => subscription.unsubscribe();
 
       // 5. Fallback timer if no session is captured
-      const timer = setTimeout(() => {
+      fallbackTimer = setTimeout(() => {
         if (isMounted) {
           router.replace('/login');
         }
       }, 4000);
-
-      return () => {
-        subscription.unsubscribe();
-        clearTimeout(timer);
-      };
     }
 
     processAuth();
 
     return () => {
       isMounted = false;
+      if (redirectTimer) clearTimeout(redirectTimer);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      unsubscribe?.();
     };
   }, [router, searchParams]);
 

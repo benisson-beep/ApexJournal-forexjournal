@@ -256,7 +256,12 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
   };
 
   const handleSignOut = async () => {
-    await signOut();
+    setErrorMessage('');
+    const { error } = await signOut();
+    if (error) {
+      setErrorMessage(error.message || 'Failed to sign out. Please try again.');
+      return;
+    }
     router.push('/login');
   };
 

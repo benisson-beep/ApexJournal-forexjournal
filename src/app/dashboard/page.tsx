@@ -45,7 +45,7 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<DashboardTab>('OVERVIEW');
   const [calendarAccountId, setCalendarAccountId] = useState<string>('ALL');
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
-  const [hasMounted, setHasMounted] = useState(false);
+  const [hydratedUserId, setHydratedUserId] = useState<string | null>(null);
   const [syncWarning, setSyncWarning] = useState<string | null>(null);
   const [syncRetryCount, setSyncRetryCount] = useState<number>(0);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -76,47 +76,49 @@ export default function DashboardPage() {
     if (!user) return;
 
     const timer = setTimeout(() => {
-    try {
-      const savedAccounts = localStorage.getItem(accountsStorageKey);
-      if (savedAccounts) {
-        const parsed = JSON.parse(savedAccounts);
-        if (Array.isArray(parsed)) {
-          const validAccounts = parsed.filter(
-            (a) =>
-              a &&
-              a.id !== 'acc-main' &&
-              a.name !== 'Primary Account' &&
-              a.name !== 'Primary Trading Account' &&
-              !a.name?.toLowerCase().includes('fundingpips') &&
-              !a.broker?.toLowerCase().includes('fundingpips')
-          );
-          setAccounts(validAccounts);
-          if (validAccounts.length > 0) {
-            setSelectedAccountId(validAccounts[0].id);
+      try {
+        const savedAccounts = localStorage.getItem(accountsStorageKey);
+        if (savedAccounts) {
+          const parsed = JSON.parse(savedAccounts);
+          if (Array.isArray(parsed)) {
+            const validAccounts = parsed.filter(
+              (a) =>
+                a &&
+                a.id !== 'acc-main' &&
+                a.name !== 'Primary Account' &&
+                a.name !== 'Primary Trading Account' &&
+                !a.name?.toLowerCase().includes('fundingpips') &&
+                !a.broker?.toLowerCase().includes('fundingpips')
+            );
+            setAccounts(validAccounts);
+            if (validAccounts.length > 0) {
+              setSelectedAccountId(validAccounts[0].id);
+            } else {
+              setSelectedAccountId('');
+            }
           } else {
+            setAccounts([]);
             setSelectedAccountId('');
           }
+        } else {
+          setAccounts([]);
+          setSelectedAccountId('');
         }
-      } else {
-        setAccounts([]);
-        setSelectedAccountId('');
-      }
 
-      const savedTrades = localStorage.getItem(tradesStorageKey);
-      if (savedTrades) {
-        const parsed = JSON.parse(savedTrades);
-        if (Array.isArray(parsed)) {
-          const validTrades = parsed.filter((t) => t && t.accountId !== 'acc-main');
-          setTrades(validTrades);
+        const savedTrades = localStorage.getItem(tradesStorageKey);
+        if (savedTrades) {
+          const parsed = JSON.parse(savedTrades);
+          if (Array.isArray(parsed)) {
+            const validTrades = parsed.filter((t) => t && t.accountId !== 'acc-main');
+            setTrades(validTrades);
+          }
+        } else {
+          setTrades([]);
         }
-      } else {
-        setTrades([]);
+        setHydratedUserId(user.id);
+      } catch (err) {
+        console.error('Failed to restore journal state from localStorage', err);
       }
-      setHasMounted(true);
-    } catch (err) {
-      console.error('Failed to restore journal state from localStorage', err);
-      setHasMounted(true);
-    }
     }, 0);
     return () => clearTimeout(timer);
   }, [user, accountsStorageKey, tradesStorageKey]);
@@ -173,23 +175,23 @@ export default function DashboardPage() {
 
   // Sync accounts to localStorage cache
   useEffect(() => {
-    if (!hasMounted || !user) return;
+    if (!user || hydratedUserId !== user.id) return;
     try {
       localStorage.setItem(accountsStorageKey, JSON.stringify(accounts));
     } catch (err) {
       console.error('Failed to sync accounts to localStorage', err);
     }
-  }, [accounts, hasMounted, user, accountsStorageKey]);
+  }, [accounts, hydratedUserId, user, accountsStorageKey]);
 
   // Sync trades to localStorage cache
   useEffect(() => {
-    if (!hasMounted || !user) return;
+    if (!user || hydratedUserId !== user.id) return;
     try {
       localStorage.setItem(tradesStorageKey, JSON.stringify(trades));
     } catch (err) {
       console.error('Failed to sync trades to localStorage', err);
     }
-  }, [trades, hasMounted, user, tradesStorageKey]);
+  }, [trades, hydratedUserId, user, tradesStorageKey]);
 
   // Filter trades for the selected account
   const accountTrades = useMemo(() => {
