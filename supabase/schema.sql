@@ -243,6 +243,25 @@ REVOKE ALL ON FUNCTION public.ingest_mt_trade(TEXT, JSONB) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.ingest_mt_trade(TEXT, JSONB) TO anon, authenticated;
 
 -- =========================================================================
+-- MetaApi Cloud Synchronization: account synchronization metadata
+-- Append-only block. Safe to re-run (idempotent).
+-- =========================================================================
+
+ALTER TABLE public.accounts
+  ADD COLUMN IF NOT EXISTS sync_provider TEXT DEFAULT 'manual',
+  ADD COLUMN IF NOT EXISTS metaapi_account_id TEXT,
+  ADD COLUMN IF NOT EXISTS metaapi_region TEXT,
+  ADD COLUMN IF NOT EXISTS metaapi_state TEXT DEFAULT 'UNDEPLOYED',
+  ADD COLUMN IF NOT EXISTS last_synced_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS sync_error TEXT;
+
+CREATE INDEX IF NOT EXISTS idx_accounts_metaapi_account_id
+  ON public.accounts(metaapi_account_id)
+  WHERE metaapi_account_id IS NOT NULL;
+
+NOTIFY pgrst, 'reload schema';
+
+-- =========================================================================
 -- SPRINT 2 MIGRATION: Per-Account Sync API Key Rotation & Account Guardrails
 -- Append-only block. Safe to re-run (idempotent).
 -- =========================================================================

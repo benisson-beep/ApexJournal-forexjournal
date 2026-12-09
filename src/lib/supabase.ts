@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import {
+  MetaApiDeployState,
+  SyncProvider,
   Trade,
   TradeTag,
   TradingAccount,
@@ -48,6 +50,12 @@ export const toDbAccount = (account: TradingAccount, userId?: string) => {
     current_balance: account.currentBalance ?? 0,
     is_live: Boolean(account.isLive),
     sync_enabled: Boolean(account.syncEnabled),
+    sync_provider: account.syncProvider || 'manual',
+    metaapi_account_id: account.metaapiAccountId ?? null,
+    metaapi_region: account.metaapiRegion ?? null,
+    metaapi_state: account.metaapiState || 'UNDEPLOYED',
+    last_synced_at: account.lastSyncedAt ?? null,
+    sync_error: account.syncError ?? null,
     account_type: account.accountType || 'PROP_CHALLENGE',
     phase: account.phase || 'Phase 1',
     status: account.status || 'ACTIVE',
@@ -61,7 +69,7 @@ export const toDbAccount = (account: TradingAccount, userId?: string) => {
   return data;
 };
 
-export const fromDbAccount = (row: DbRow): TradingAccount => ({
+export const mapRowToAccount = (row: DbRow): TradingAccount => ({
   id: stringFromDb(row.id),
   name: stringFromDb(row.name, 'Trading Account'),
   broker: stringFromDb(row.broker),
@@ -73,6 +81,20 @@ export const fromDbAccount = (row: DbRow): TradingAccount => ({
   isLive: Boolean(row.is_live),
   syncEnabled: Boolean(row.sync_enabled),
   syncApiKey: stringFromDb(row.sync_api_key) || undefined,
+  syncProvider: enumFromDb(
+    row.sync_provider,
+    ['manual', 'ea', 'metaapi'] as const,
+    'manual'
+  ) as SyncProvider,
+  metaapiAccountId: stringFromDb(row.metaapi_account_id) || undefined,
+  metaapiRegion: stringFromDb(row.metaapi_region) || undefined,
+  metaapiState: enumFromDb(
+    row.metaapi_state,
+    ['UNDEPLOYED', 'DEPLOYING', 'DEPLOYED', 'SYNCING', 'ERROR'] as const,
+    'UNDEPLOYED'
+  ) as MetaApiDeployState,
+  lastSyncedAt: stringFromDb(row.last_synced_at) || undefined,
+  syncError: stringFromDb(row.sync_error) || undefined,
   accountType: enumFromDb(
     row.account_type,
     ['PROP_CHALLENGE', 'PROP_FUNDED', 'LIVE_BROKER', 'DEMO'] as const,
@@ -81,6 +103,11 @@ export const fromDbAccount = (row: DbRow): TradingAccount => ({
   phase: stringFromDb(row.phase, 'Phase 1'),
   status: enumFromDb(row.status, ['ACTIVE', 'PASSED', 'BREACHED', 'ARCHIVED'] as const, 'ACTIVE'),
 });
+
+export const fromDbAccount = mapRowToAccount;
+
+export const isMetaApiEnabled = (): boolean =>
+  process.env.NEXT_PUBLIC_METAAPI_ENABLED === 'true';
 
 export const toDbTrade = (trade: Trade, userId?: string) => {
   const data: DbRow = {

@@ -38,6 +38,8 @@ export interface Trade {
 
 export type AccountCategory = 'PROP_CHALLENGE' | 'PROP_FUNDED' | 'LIVE_BROKER' | 'DEMO';
 export type AccountStatus = 'ACTIVE' | 'PASSED' | 'BREACHED' | 'ARCHIVED';
+export type SyncProvider = 'manual' | 'ea' | 'metaapi';
+export type MetaApiDeployState = 'UNDEPLOYED' | 'DEPLOYING' | 'DEPLOYED' | 'SYNCING' | 'ERROR';
 
 export interface TradingAccount {
   id: string;
@@ -51,7 +53,12 @@ export interface TradingAccount {
   isLive: boolean;
   syncEnabled: boolean;
   syncApiKey?: string;
+  syncProvider?: SyncProvider;
+  metaapiAccountId?: string;
+  metaapiRegion?: string;
+  metaapiState?: MetaApiDeployState;
   lastSyncedAt?: string;
+  syncError?: string;
   accountType?: AccountCategory;
   phase?: string;
   status?: AccountStatus;
