@@ -40,7 +40,7 @@ const createUniqueId = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const createAccountNumber = () => String(Math.floor(10000000 + Math.random() * 9000000));
 const getShortSyncTimestamp = (value?: string) => {
-  if (!value) return 'Never synced';
+  if (!value) return 'Not synced yet';
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? 'Unknown sync time'
@@ -50,6 +50,19 @@ const getShortSyncTimestamp = (value?: string) => {
         hour: 'numeric',
         minute: '2-digit',
       });
+};
+const getMetaApiStateClass = (state?: TradingAccount['metaapiState']) => {
+  switch (state) {
+    case 'ERROR':
+      return 'border-rose-500/25 bg-rose-500/10 text-rose-300';
+    case 'DEPLOYING':
+    case 'SYNCING':
+      return 'border-amber-500/25 bg-amber-500/10 text-amber-300';
+    case 'DEPLOYED':
+      return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300';
+    default:
+      return 'border-slate-500/25 bg-slate-500/10 text-slate-300';
+  }
 };
 
 interface AccountsViewProps {
@@ -1155,13 +1168,21 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                         {acc.broker}
                       </span>
                       {metaApiEnabled && acc.metaapiAccountId && (
-                        <span
-                          title={`Last synced: ${getShortSyncTimestamp(acc.lastSyncedAt)}`}
-                          className="inline-flex items-center gap-1 rounded border border-blue-500/20 bg-blue-500/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-blue-300"
-                        >
-                          <Cloud className="h-3 w-3" />
-                          Cloud Sync · {getShortSyncTimestamp(acc.lastSyncedAt)}
-                        </span>
+                        <>
+                          <span className="inline-flex items-center gap-1 rounded border border-blue-500/20 bg-blue-500/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-blue-300">
+                            <Cloud className="h-3 w-3" />
+                            Cloud Sync
+                          </span>
+                          <span
+                            title={`Last synced: ${getShortSyncTimestamp(acc.lastSyncedAt)}`}
+                            className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium ${getMetaApiStateClass(acc.metaapiState)}`}
+                          >
+                            {acc.metaapiState || 'UNDEPLOYED'}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {getShortSyncTimestamp(acc.lastSyncedAt)}
+                          </span>
+                        </>
                       )}
                       {isSelected && (
                         <span className="text-[10px] text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.2 rounded font-medium">
@@ -1296,13 +1317,21 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                         #{acc.accountNumber} · {acc.phase || 'Standard'} · {acc.currency}
                       </p>
                       {metaApiEnabled && acc.metaapiAccountId && (
-                        <span
-                          title={`Last synced: ${getShortSyncTimestamp(acc.lastSyncedAt)}`}
-                          className="mt-1 inline-flex items-center gap-1 rounded border border-blue-500/20 bg-blue-500/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-blue-300"
-                        >
-                          <Cloud className="h-3 w-3" />
-                          Cloud Sync · {getShortSyncTimestamp(acc.lastSyncedAt)}
-                        </span>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 rounded border border-blue-500/20 bg-blue-500/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-blue-300">
+                            <Cloud className="h-3 w-3" />
+                            Cloud Sync
+                          </span>
+                          <span
+                            title={`Last synced: ${getShortSyncTimestamp(acc.lastSyncedAt)}`}
+                            className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium ${getMetaApiStateClass(acc.metaapiState)}`}
+                          >
+                            {acc.metaapiState || 'UNDEPLOYED'}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {getShortSyncTimestamp(acc.lastSyncedAt)}
+                          </span>
+                        </div>
                       )}
                     </div>
                   </div>

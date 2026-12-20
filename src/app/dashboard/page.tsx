@@ -411,6 +411,37 @@ export default function DashboardPage() {
     );
   };
 
+  const handleCloudSyncComplete = async () => {
+    if (!user?.id) return;
+
+    try {
+      const [accountsResult, tradesResult] = await Promise.all([
+        fetchAccountsFromSupabase(user.id),
+        fetchTradesFromSupabase(user.id),
+      ]);
+
+      if (accountsResult.error === null) {
+        setAccounts(accountsResult.data);
+        setSelectedAccountId((current) =>
+          accountsResult.data.some((account) => account.id === current)
+            ? current
+            : accountsResult.data[0]?.id || ''
+        );
+      }
+      if (tradesResult.error === null) {
+        setTrades(tradesResult.data);
+      }
+
+      const errors = [
+        accountsResult.error && `Accounts: ${accountsResult.error}`,
+        tradesResult.error && `Trades: ${tradesResult.error}`,
+      ].filter((error): error is string => Boolean(error));
+      setSyncWarning(errors.length > 0 ? errors.join(' ') : null);
+    } catch {
+      setSyncWarning('Unable to refresh accounts and trades after MetaApi synchronization.');
+    }
+  };
+
   const handleUpdateAccount = async (updatedAccount: TradingAccount) => {
     setAccounts((prev) =>
       prev.map((acc) => (acc.id === updatedAccount.id ? updatedAccount : acc))
@@ -708,6 +739,7 @@ export default function DashboardPage() {
         onTradeSynced={handleWebhookTradeSynced}
         onKeyRotated={handleKeyRotated}
         onToggleSync={handleToggleSync}
+        onCloudSyncComplete={handleCloudSyncComplete}
       />
 
       {/* Statement CSV / HTML Importer Modal */}
