@@ -32,11 +32,25 @@ import {
   LineChart,
   Calendar as CalendarIcon,
   ListOrdered,
+  Cloud,
 } from 'lucide-react';
+import { isMetaApiEnabled } from '../../lib/supabase';
 
 const createUniqueId = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const createAccountNumber = () => String(Math.floor(10000000 + Math.random() * 9000000));
+const getShortSyncTimestamp = (value?: string) => {
+  if (!value) return 'Never synced';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'Unknown sync time'
+    : date.toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+};
 
 interface AccountsViewProps {
   accounts: TradingAccount[];
@@ -68,6 +82,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
   onEditTrade,
   onOpenNewTrade,
 }) => {
+  const metaApiEnabled = isMetaApiEnabled();
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
   const [stateFilter, setStateFilter] = useState<string>('ALL');
@@ -1139,6 +1154,15 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                       <span className="text-[10px] text-slate-400 bg-white/[0.04] border border-white/[0.06] px-1.5 py-0.2 rounded font-mono">
                         {acc.broker}
                       </span>
+                      {metaApiEnabled && acc.metaapiAccountId && (
+                        <span
+                          title={`Last synced: ${getShortSyncTimestamp(acc.lastSyncedAt)}`}
+                          className="inline-flex items-center gap-1 rounded border border-blue-500/20 bg-blue-500/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-blue-300"
+                        >
+                          <Cloud className="h-3 w-3" />
+                          Cloud Sync · {getShortSyncTimestamp(acc.lastSyncedAt)}
+                        </span>
+                      )}
                       {isSelected && (
                         <span className="text-[10px] text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.2 rounded font-medium">
                           Active Workspace
@@ -1271,6 +1295,15 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                       <p className="text-xs text-slate-400 font-mono mt-0.5">
                         #{acc.accountNumber} · {acc.phase || 'Standard'} · {acc.currency}
                       </p>
+                      {metaApiEnabled && acc.metaapiAccountId && (
+                        <span
+                          title={`Last synced: ${getShortSyncTimestamp(acc.lastSyncedAt)}`}
+                          className="mt-1 inline-flex items-center gap-1 rounded border border-blue-500/20 bg-blue-500/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-blue-300"
+                        >
+                          <Cloud className="h-3 w-3" />
+                          Cloud Sync · {getShortSyncTimestamp(acc.lastSyncedAt)}
+                        </span>
+                      )}
                     </div>
                   </div>
 

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Check,
+  Cloud,
   Copy,
   Download,
   Play,
@@ -13,7 +14,11 @@ import {
 } from 'lucide-react';
 import { Trade, TradingAccount } from '../../types/trade';
 import { useAuth } from '../../context/AuthContext';
-import { rotateAccountSyncKeyInSupabase } from '../../lib/supabase';
+import {
+  isMetaApiEnabled,
+  rotateAccountSyncKeyInSupabase,
+  supabase,
+} from '../../lib/supabase';
 
 interface SyncModalProps {
   isOpen: boolean;
@@ -22,6 +27,45 @@ interface SyncModalProps {
   selectedAccount: TradingAccount | null;
   onKeyRotated?: (accountId: string, newKey: string) => void;
   onToggleSync?: (accountId: string, enabled: boolean) => Promise<void> | void;
+  onCloudSyncComplete?: () => Promise<void> | void;
+}
+
+type CloudSyncStatus = { type: 'success' | 'error'; text: string };
+
+async function callMetaApi(
+  path: string,
+  method: 'POST' | 'DELETE',
+  body: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const { data, error } = await supabase.auth.getSession();
+  const accessToken = data.session?.access_token;
+  if (error || !accessToken) {
+    throw new Error('Your session could not be verified. Please sign in again.');
+  }
+
+  const response = await fetch(path, {
+    method,
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+  const result: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message =
+      typeof result === 'object' &&
+      result !== null &&
+      'error' in result &&
+      typeof result.error === 'string'
+        ? result.error
+        : `MetaApi request failed with HTTP ${response.status}.`;
+    throw new Error(message);
+  }
+
+  return typeof result === 'object' && result !== null
+    ? (result as Record<string, unknown>)
+    : {};
 }
 
 export const SyncModal: React.FC<SyncModalProps> = ({
@@ -31,8 +75,10 @@ export const SyncModal: React.FC<SyncModalProps> = ({
   selectedAccount,
   onKeyRotated,
   onToggleSync,
+  onCloudSyncComplete,
 }) => {
   const { user } = useAuth();
+  const metaApiEnabled = isMetaApiEnabled();
   const [copiedField, setCopiedField] = useState<'key' | 'url' | 'accountId' | null>(null);
   const [isRotating, setIsRotating] = useState(false);
   const [confirmRotate, setConfirmRotate] = useState(false);
@@ -40,12 +86,36 @@ export const SyncModal: React.FC<SyncModalProps> = ({
   const [rotateStatus, setRotateStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isSimulating, setIsSimulating] = useState(false);
   const [simulatedMessage, setSimulatedMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [activeSyncTab, setActiveSyncTab] = useState<'desktop' | 'cloud'>('desktop');
+  const [cloudPlatform, setCloudPlatform] = useState<'mt5' | 'mt4'>('mt5');
+  const [cloudLogin, setCloudLogin] = useState('');
+  const [cloudServer, setCloudServer] = useState('');
+  const [cloudPassword, setCloudPassword] = useState('');
+  const [cloudLookbackDays, setCloudLookbackDays] = useState('14');
+  const [isCloudBusy, setIsCloudBusy] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setCloudLogin(selectedAccount?.accountNumber || '');
+    setCloudServer(selectedAccount?.server || '');
+    setCloudPassword('');
+    setCloudStatus(null);
+  }, [
+    isOpen,
+    selectedAccount?.id,
+    selectedAccount?.accountNumber,
+    selectedAccount?.server,
+  ]);
 
   if (!isOpen) return null;
 
   const apiKey = selectedAccount?.syncApiKey || '';
   const accountId = selectedAccount?.id || '';
   const isSyncEnabled = Boolean(selectedAccount?.syncEnabled);
+  const isMetaApiConnected = Boolean(
+    selectedAccount?.syncProvider === 'metaapi' && selectedAccount.metaapiAccountId
+  );
   const webhookUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/api/sync/trade`
@@ -55,6 +125,8 @@ export const SyncModal: React.FC<SyncModalProps> = ({
     setConfirmRotate(false);
     setRotateStatus(null);
     setSimulatedMessage(null);
+    setCloudStatus(null);
+    setActiveSyncTab('desktop');
     onClose();
   };
 
@@ -170,6 +242,100 @@ export const SyncModal: React.FC<SyncModalProps> = ({
     }
   };
 
+  const handleCloudConnect = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedAccount) return;
+    setIsCloudBusy(true);
+    setCloudStatus(null);
+
+    try {
+      const result = await callMetaApi('/api/metaapi/connect', 'POST', {
+        accountId: selectedAccount.id,
+        login: cloudLogin.trim(),
+        password: cloudPassword,
+        server: cloudServer.trim(),
+        platform: cloudPlatform,
+        lookbackDays: Number(cloudLookbackDays),
+      });
+      setCloudPassword('');
+      await onCloudSyncComplete?.();
+      const syncedCount =
+        typeof result.syncedCount === 'number' ? result.syncedCount : 0;
+      setCloudStatus({
+        type: 'success',
+        text: `Cloud terminal connected and synced ${syncedCount} trades.`,
+      });
+    } catch (error) {
+      setCloudStatus({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Unable to connect to MetaApi.',
+      });
+    } finally {
+      setIsCloudBusy(false);
+    }
+  };
+
+  const handleCloudSync = async () => {
+    if (!selectedAccount) return;
+    setIsCloudBusy(true);
+    setCloudStatus(null);
+
+    try {
+      const result = await callMetaApi('/api/metaapi/sync', 'POST', {
+        accountId: selectedAccount.id,
+      });
+      await onCloudSyncComplete?.();
+      const syncedCount =
+        typeof result.syncedCount === 'number' ? result.syncedCount : 0;
+      setCloudStatus({
+        type: 'success',
+        text: `Sync complete: ${syncedCount} trades synced.`,
+      });
+    } catch (error) {
+      setCloudStatus({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Unable to sync MetaApi trades.',
+      });
+    } finally {
+      setIsCloudBusy(false);
+    }
+  };
+
+  const handleCloudDisconnect = async () => {
+    if (!selectedAccount) return;
+    if (!window.confirm('Disconnect this trading account from MetaApi Cloud Sync?')) {
+      return;
+    }
+
+    setIsCloudBusy(true);
+    setCloudStatus(null);
+    try {
+      await callMetaApi('/api/metaapi/disconnect', 'DELETE', {
+        accountId: selectedAccount.id,
+      });
+      await onCloudSyncComplete?.();
+      setCloudStatus({ type: 'success', text: 'MetaApi Cloud Sync disconnected.' });
+    } catch (error) {
+      setCloudStatus({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Unable to disconnect MetaApi.',
+      });
+    } finally {
+      setIsCloudBusy(false);
+    }
+  };
+
+  const lastSyncedLabel = selectedAccount?.lastSyncedAt
+    ? new Date(selectedAccount.lastSyncedAt).toLocaleString()
+    : 'Never';
+  const metaApiState = selectedAccount?.metaapiState || 'UNDEPLOYED';
+  const stateBadgeClass =
+    metaApiState === 'ERROR'
+      ? 'bg-rose-500/10 text-rose-300 border-rose-500/25'
+      : metaApiState === 'DEPLOYING' || metaApiState === 'SYNCING'
+        ? 'bg-amber-500/10 text-amber-300 border-amber-500/25'
+        : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25';
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
       <div className="bg-[#18181E] border border-white/[0.08] rounded-lg w-full max-w-2xl overflow-hidden">
@@ -200,6 +366,43 @@ export const SyncModal: React.FC<SyncModalProps> = ({
 
         {/* Modal Content */}
         <div className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+          {metaApiEnabled && (
+            <div
+              role="tablist"
+              aria-label="Synchronization method"
+              className="flex border-b border-white/[0.08]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeSyncTab === 'desktop'}
+                onClick={() => setActiveSyncTab('desktop')}
+                className={`px-4 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
+                  activeSyncTab === 'desktop'
+                    ? 'text-blue-300 border-blue-400'
+                    : 'text-zinc-400 border-transparent hover:text-zinc-200'
+                }`}
+              >
+                Desktop EA
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeSyncTab === 'cloud'}
+                onClick={() => setActiveSyncTab('cloud')}
+                className={`px-4 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
+                  activeSyncTab === 'cloud'
+                    ? 'text-blue-300 border-blue-400'
+                    : 'text-zinc-400 border-transparent hover:text-zinc-200'
+                }`}
+              >
+                Cloud Sync (Mobile)
+              </button>
+            </div>
+          )}
+
+          {(!metaApiEnabled || activeSyncTab === 'desktop') && (
+            <>
           {!selectedAccount ? (
             <div className="bg-[#131317] border border-amber-500/25 rounded-md p-4 flex items-start gap-3 text-xs text-amber-200">
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
@@ -482,6 +685,199 @@ export const SyncModal: React.FC<SyncModalProps> = ({
               }`}
             >
               {simulatedMessage.text}
+            </div>
+          )}
+            </>
+          )}
+
+          {metaApiEnabled && activeSyncTab === 'cloud' && (
+            <div className="space-y-4">
+              {!selectedAccount ? (
+                <div className="bg-[#131317] border border-amber-500/25 rounded-md p-4 flex items-start gap-3 text-xs text-amber-200">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold">No Trading Account Selected</p>
+                    <p className="text-zinc-400 mt-1">
+                      Select a trading account before connecting a cloud terminal.
+                    </p>
+                  </div>
+                </div>
+              ) : isMetaApiConnected ? (
+                <div className="bg-[#131317] border border-white/[0.06] rounded-md p-4 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <Cloud className="w-4 h-4 text-blue-300" />
+                      <span className="text-sm font-medium text-zinc-100">
+                        MetaApi Cloud is connected
+                      </span>
+                    </div>
+                    <span
+                      className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold tracking-wide ${stateBadgeClass}`}
+                    >
+                      {metaApiState}
+                    </span>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-md bg-[#0D0D0F] border border-white/[0.06] p-3">
+                      <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
+                        Last Synced
+                      </span>
+                      <span className="mt-1 block text-xs text-zinc-200">
+                        {lastSyncedLabel}
+                      </span>
+                    </div>
+                    <div className="rounded-md bg-[#0D0D0F] border border-white/[0.06] p-3">
+                      <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
+                        Platform
+                      </span>
+                      <span className="mt-1 block text-xs text-zinc-200">
+                        {selectedAccount.platform || 'MetaTrader'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {selectedAccount.syncError && (
+                    <div className="rounded-md border border-rose-500/20 bg-rose-500/[0.07] p-3 text-xs text-rose-300">
+                      {selectedAccount.syncError}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCloudSync}
+                      disabled={isCloudBusy}
+                      className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${isCloudBusy ? 'animate-spin' : ''}`} />
+                      {isCloudBusy ? 'Syncing...' : 'Sync Now'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCloudDisconnect}
+                      disabled={isCloudBusy}
+                      className="rounded-md border border-rose-500/25 bg-rose-500/[0.08] px-3.5 py-2 text-xs font-semibold text-rose-300 transition-colors hover:bg-rose-500/[0.15] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isCloudBusy ? 'Working...' : 'Disconnect'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleCloudConnect}
+                  className="space-y-4 rounded-md border border-white/[0.06] bg-[#131317] p-4"
+                >
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="space-y-1.5 text-xs text-zinc-300">
+                      <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+                        Platform
+                      </span>
+                      <select
+                        value={cloudPlatform}
+                        onChange={(event) =>
+                          setCloudPlatform(event.target.value as 'mt5' | 'mt4')
+                        }
+                        className="w-full rounded-md border border-white/[0.08] bg-[#0D0D0F] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-blue-500/50"
+                      >
+                        <option value="mt5">MT5</option>
+                        <option value="mt4">MT4</option>
+                      </select>
+                    </label>
+
+                    <label className="space-y-1.5 text-xs text-zinc-300">
+                      <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+                        Account Number / Login
+                      </span>
+                      <input
+                        type="text"
+                        autoComplete="username"
+                        required
+                        value={cloudLogin}
+                        onChange={(event) => setCloudLogin(event.target.value)}
+                        className="w-full rounded-md border border-white/[0.08] bg-[#0D0D0F] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-blue-500/50"
+                      />
+                    </label>
+
+                    <label className="space-y-1.5 text-xs text-zinc-300">
+                      <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+                        Broker Server
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Exness-MT5Real"
+                        value={cloudServer}
+                        onChange={(event) => setCloudServer(event.target.value)}
+                        className="w-full rounded-md border border-white/[0.08] bg-[#0D0D0F] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-blue-500/50"
+                      />
+                      <span className="block text-[10px] text-zinc-500">
+                        For example: Exness-MT5Real or ICMarketsSC-Demo
+                      </span>
+                    </label>
+
+                    <label className="space-y-1.5 text-xs text-zinc-300">
+                      <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+                        Lookback Days
+                      </span>
+                      <input
+                        type="number"
+                        min="1"
+                        step="1"
+                        required
+                        value={cloudLookbackDays}
+                        onChange={(event) => setCloudLookbackDays(event.target.value)}
+                        className="w-full rounded-md border border-white/[0.08] bg-[#0D0D0F] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-blue-500/50"
+                      />
+                    </label>
+
+                    <label className="space-y-1.5 text-xs text-zinc-300 sm:col-span-2">
+                      <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+                        Investor (Read-Only) Password
+                      </span>
+                      <input
+                        type="password"
+                        autoComplete="new-password"
+                        required
+                        value={cloudPassword}
+                        onChange={(event) => setCloudPassword(event.target.value)}
+                        className="w-full rounded-md border border-white/[0.08] bg-[#0D0D0F] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-blue-500/50"
+                      />
+                      <span className="block text-[11px] text-emerald-300/90">
+                        Never stored by ApexJournal — sent securely over HTTPS directly to MetaApi.
+                      </span>
+                    </label>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isCloudBusy || !cloudLogin.trim() || !cloudServer.trim() || !cloudPassword}
+                    className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Cloud className={`h-3.5 w-3.5 ${isCloudBusy ? 'animate-pulse' : ''}`} />
+                    {isCloudBusy ? 'Provisioning & syncing cloud terminal… this can take 30–60s' : 'Connect Cloud Terminal'}
+                  </button>
+                </form>
+              )}
+
+              {isCloudBusy && !isMetaApiConnected && (
+                <p className="text-xs text-blue-300">
+                  Provisioning &amp; syncing cloud terminal… this can take 30–60s.
+                </p>
+              )}
+
+              {cloudStatus && (
+                <div
+                  role="status"
+                  className={`rounded-md border p-3 text-xs ${
+                    cloudStatus.type === 'success'
+                      ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
+                      : 'border-rose-500/25 bg-rose-500/10 text-rose-300'
+                  }`}
+                >
+                  {cloudStatus.text}
+                </div>
+              )}
             </div>
           )}
         </div>
