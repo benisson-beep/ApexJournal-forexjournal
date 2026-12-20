@@ -171,7 +171,7 @@ export const ExecutionStats: React.FC<ExecutionStatsProps> = ({ trades }) => {
         {/* ========================================================
             CARD 1: TRADING WEEK PERFORMANCE
            ======================================================== */}
-        <div className="bg-[#131317] border border-white/[0.06] rounded-xl p-5 sm:p-6 flex flex-col justify-between">
+        <div className="bg-[#131317] border border-white/[0.06] rounded-xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider font-heading">
               TRADING WEEK PERFORMANCE
@@ -191,18 +191,17 @@ export const ExecutionStats: React.FC<ExecutionStatsProps> = ({ trades }) => {
           </div>
 
           {/* Bar Chart Area */}
-          <div className="mt-8 pt-4 pb-2">
-            <div className="grid grid-cols-6 gap-2 sm:gap-4 items-end h-40">
+          <div className="mt-5 pt-3 pb-1">
+            <div className="grid grid-cols-6 gap-2 sm:gap-4 items-end h-36">
               {weekData.days.map((day) => {
                 const absVal = Math.abs(day.pnl);
-                // Proportional height between 8% and 92%
                 const barHeightPct =
                   absVal > 0
                     ? Math.max(12, Math.min(92, Math.round((absVal / weekData.maxAbs) * 85) + 10))
-                    : 4;
+                    : 0;
 
                 const secondBarHeight =
-                  absVal > 0 ? Math.max(8, Math.min(96, Math.round(barHeightPct * 1.15))) : 4;
+                  absVal > 0 ? Math.max(8, Math.min(96, Math.round(barHeightPct * 1.15))) : 0;
 
                 return (
                   <div key={day.key} className="flex flex-col items-center h-full justify-end group">
@@ -212,17 +211,26 @@ export const ExecutionStats: React.FC<ExecutionStatsProps> = ({ trades }) => {
                     </span>
 
                     {/* Paired Vertical Bars */}
-                    <div className="flex items-end gap-1 w-full justify-center h-28">
-                      <div
-                        style={{ height: `${barHeightPct}%` }}
-                        className="w-2.5 sm:w-3 bg-blue-700 hover:bg-blue-600 rounded-t-sm transition-all duration-300"
-                        title={`${day.label}: ${formatPnl(day.pnl)} (${day.count} trades)`}
-                      />
-                      <div
-                        style={{ height: `${secondBarHeight}%` }}
-                        className="w-2.5 sm:w-3 bg-blue-800 hover:bg-blue-600 rounded-t-sm transition-all duration-300"
-                        title={`${day.label}: ${formatPnl(day.pnl)} (${day.count} trades)`}
-                      />
+                    <div className="flex items-end gap-1 w-full justify-center h-24">
+                      {absVal === 0 ? (
+                        <div
+                          className="h-[2px] w-8 bg-slate-700"
+                          title={`${day.label}: ${formatPnl(day.pnl)} (${day.count} trades)`}
+                        />
+                      ) : (
+                        <>
+                          <div
+                            style={{ height: `${barHeightPct}%` }}
+                            className="w-2.5 sm:w-3 bg-blue-700 hover:bg-blue-600 rounded-t-sm transition-all duration-300"
+                            title={`${day.label}: ${formatPnl(day.pnl)} (${day.count} trades)`}
+                          />
+                          <div
+                            style={{ height: `${secondBarHeight}%` }}
+                            className="w-2.5 sm:w-3 bg-blue-800 hover:bg-blue-600 rounded-t-sm transition-all duration-300"
+                            title={`${day.label}: ${formatPnl(day.pnl)} (${day.count} trades)`}
+                          />
+                        </>
+                      )}
                     </div>
 
                     {/* Day Label */}
@@ -239,14 +247,14 @@ export const ExecutionStats: React.FC<ExecutionStatsProps> = ({ trades }) => {
         {/* ========================================================
             CARD 2: SESSION WIN RATES
            ======================================================== */}
-        <div className="bg-[#131317] border border-white/[0.06] rounded-xl p-5 sm:p-6 flex flex-col justify-between">
+        <div className="bg-[#131317] border border-white/[0.06] rounded-xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider font-heading">
               SESSION WIN RATES
             </span>
           </div>
 
-          <div className="space-y-6 mt-6">
+          <div className="space-y-4 mt-4">
             {sessionData.map((session) => (
               <div key={session.name} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">

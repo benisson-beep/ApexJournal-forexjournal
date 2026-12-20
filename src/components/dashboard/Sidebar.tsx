@@ -300,8 +300,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
-      {/* Bottom section: User Profile Card & Collapse Toggle */}
-      <div className="p-3 border-t border-white/[0.06] space-y-2">
+      {/* Bottom section: User Profile Card */}
+      <div className="p-3 border-t border-white/[0.06]">
         {/* User Identity - Profile picture and names only */}
         {isCollapsed ? (
           <button
@@ -358,17 +358,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         )}
 
-        {/* Collapse Toggle Button */}
-        <button
-          onClick={onToggleCollapse}
-          className={`hidden md:flex w-full items-center gap-2 py-1.5 rounded-md text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] text-xs transition-colors cursor-pointer ${
-            isCollapsed ? 'justify-center px-0' : 'px-2.5'
-          }`}
-          title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          <PanelLeft className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-          {!isCollapsed && <span className="text-[11px] font-medium">Collapse Menu</span>}
-        </button>
       </div>
     </div>
   );
