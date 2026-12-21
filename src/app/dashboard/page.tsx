@@ -302,6 +302,10 @@ export default function DashboardPage() {
   };
 
   const handleImportTrades = async (importedTrades: Trade[]) => {
+    const targetAccountId = importedTrades[0]?.accountId;
+    if (!targetAccountId) return;
+
+    setSelectedAccountId(targetAccountId);
     setTrades((prev) => [...importedTrades, ...prev]);
 
     const totalImportedPnl = importedTrades.reduce((sum, t) => sum + t.netPnl, 0);
@@ -309,7 +313,7 @@ export default function DashboardPage() {
 
     setAccounts((prev) =>
       prev.map((acc) => {
-        if (acc.id === selectedAccountId) {
+        if (acc.id === targetAccountId) {
           updatedBalance = Number((acc.currentBalance + totalImportedPnl).toFixed(2));
           return {
             ...acc,
@@ -322,11 +326,11 @@ export default function DashboardPage() {
 
     // Persist to Supabase
     try {
-      const currentAcc = accounts.find((a) => a.id === selectedAccountId);
+      const currentAcc = accounts.find((a) => a.id === targetAccountId);
       if (currentAcc) {
         await saveAccountToSupabase(currentAcc, user?.id);
         if (updatedBalance !== undefined) {
-          await updateAccountBalanceInSupabase(selectedAccountId, updatedBalance, user?.id);
+          await updateAccountBalanceInSupabase(targetAccountId, updatedBalance, user?.id);
         }
       }
       await saveTradesBatchToSupabase(importedTrades, user?.id);
@@ -766,12 +770,16 @@ export default function DashboardPage() {
       />
 
       {/* Statement CSV / HTML Importer Modal */}
-      <ImportStatementModal
-        isOpen={isImportModalOpen}
-        accountId={selectedAccountId}
-        onClose={() => setIsImportModalOpen(false)}
-        onImportTrades={handleImportTrades}
-      />
+      {isImportModalOpen && (
+        <ImportStatementModal
+          isOpen={isImportModalOpen}
+          accountId={selectedAccountId}
+          accounts={accounts}
+          existingTrades={trades}
+          onClose={() => setIsImportModalOpen(false)}
+          onImportTrades={handleImportTrades}
+        />
+      )}
     </div>
   );
 }
