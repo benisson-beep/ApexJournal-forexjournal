@@ -23,6 +23,8 @@ interface AccountOverviewProps {
   onSelectAccount: (id: string) => void;
   stats: AccountStats;
   trades: Trade[];
+  initialBalance: number;
+  accountLabel: string;
   onViewAllTrades: () => void;
   onOpenNewTrade: () => void;
   onOpenSyncModal: () => void;
@@ -36,6 +38,8 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
   accounts,
   stats,
   trades,
+  initialBalance,
+  accountLabel,
   onViewAllTrades,
   onOpenSyncModal,
   selectedDateStr,
@@ -43,14 +47,6 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
 }) => {
   const { mistakes, totalMistakeLoss, cleanPnl } = calculateMistakeAnalytics(trades);
   const setups = calculateSetupAnalytics(trades);
-
-  // Total Initial Balance across all accounts in the portfolio
-  const totalInitialBalance = React.useMemo(() => {
-    if (accounts.length > 0) {
-      return accounts.reduce((sum, a) => sum + (a.initialBalance || 0), 0);
-    }
-    return account?.initialBalance || 0;
-  }, [accounts, account]);
 
   // Recent 4 executed trades
   const recentTrades = [...trades]
@@ -63,8 +59,8 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
       return stats;
     }
     const filteredTrades = trades.filter((t) => getTradeDateStr(t) === selectedDateStr || t.closeTime.startsWith(selectedDateStr));
-    return calculateAccountStats(filteredTrades, totalInitialBalance);
-  }, [trades, selectedDateStr, stats, totalInitialBalance]);
+    return calculateAccountStats(filteredTrades, initialBalance);
+  }, [trades, selectedDateStr, stats, initialBalance]);
 
   if (!account && accounts.length === 0) {
     return (
@@ -107,10 +103,10 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
   return (
     <div className="space-y-6">
       {/* 1. Redesigned 5-Card Institutional KPI Metrics (Summation across all accounts) */}
-      <KpiMetrics stats={kpiStats} initialBalance={totalInitialBalance} />
+      <KpiMetrics stats={kpiStats} initialBalance={initialBalance} />
 
       {/* 2. Institutional Execution Stats (Trading Week, Session Win Rates, Profitability, Most Traded Instruments) */}
-      <ExecutionStats trades={trades} />
+      <ExecutionStats trades={trades} accountLabel={accountLabel} />
 
       {/* 4. Discipline & Behavioral Edge / Setup Playbook Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

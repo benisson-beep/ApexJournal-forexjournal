@@ -9,6 +9,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { DashboardTab } from './Sidebar';
+import { TradingAccount } from '../../types/trade';
 
 interface HeaderProps {
   onOpenMobileMenu?: () => void;
@@ -16,7 +17,10 @@ interface HeaderProps {
   onToggleSidebar?: () => void;
   activeTab: DashboardTab;
   onSelectTab?: (tab: DashboardTab) => void;
-  accountsCount?: number;
+  accounts: TradingAccount[];
+  selectedAccountId: string;
+  onSelectAccount: (id: string) => void;
+  totalTradeCount: number;
   selectedDateStr: string | null;
   onClearDateFilter: () => void;
   onOpenImportModal: () => void;
@@ -39,6 +43,10 @@ export const Header: React.FC<HeaderProps> = ({
   isSidebarCollapsed,
   onToggleSidebar,
   activeTab,
+  accounts,
+  selectedAccountId,
+  onSelectAccount,
+  totalTradeCount,
   selectedDateStr,
   onClearDateFilter,
   onOpenImportModal,
@@ -98,6 +106,26 @@ export const Header: React.FC<HeaderProps> = ({
             <Upload className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
             <span className="hidden sm:inline">Import CSV</span>
           </button>
+
+          <select
+            aria-label="Select dashboard account"
+            value={selectedAccountId}
+            onChange={(event) => onSelectAccount(event.target.value)}
+            className="max-w-[180px] sm:max-w-[240px] bg-[#131317] hover:bg-[#18181E] border border-white/[0.06] hover:border-white/[0.12] text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-md transition-colors cursor-pointer"
+          >
+            <option value="all">All Accounts ({totalTradeCount} trades)</option>
+            {accounts.map((account) => {
+              const balance = account.initialBalance.toLocaleString('en-US', {
+                maximumFractionDigits: 2,
+              });
+              const platform = account.platform || account.broker;
+              return (
+                <option key={account.id} value={account.id}>
+                  {account.name} · {account.currency} {balance} · {platform}
+                </option>
+              );
+            })}
+          </select>
 
           <div className="hidden sm:flex items-center gap-1 bg-[#131317] border border-white/[0.06] text-xs font-mono text-slate-400 px-3 py-1.5 rounded-md">
             <Calendar className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />

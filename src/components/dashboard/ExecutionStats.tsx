@@ -5,9 +5,13 @@ import { Trade } from '../../types/trade';
 
 interface ExecutionStatsProps {
   trades: Trade[];
+  accountLabel?: string;
 }
 
-export const ExecutionStats: React.FC<ExecutionStatsProps> = ({ trades }) => {
+export const ExecutionStats: React.FC<ExecutionStatsProps> = ({
+  trades,
+  accountLabel = 'Portfolio Summation (All Accounts)',
+}) => {
   // 1. Trading Week Performance Data
   const weekData = useMemo(() => {
     const now = new Date();
@@ -162,7 +166,7 @@ export const ExecutionStats: React.FC<ExecutionStatsProps> = ({ trades }) => {
           EXECUTION STATS
         </h3>
         <span className="text-[11px] font-mono text-slate-500">
-          Portfolio Summation (All Accounts)
+          {accountLabel}
         </span>
       </div>
 

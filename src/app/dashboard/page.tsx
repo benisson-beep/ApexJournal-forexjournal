@@ -41,6 +41,7 @@ export default function DashboardPage() {
 
   const [accounts, setAccounts] = useState<TradingAccount[]>(INITIAL_ACCOUNTS);
   const [selectedAccountId, setSelectedAccountId] = useState<string>('');
+  const [selectedOverviewAccountId, setSelectedOverviewAccountId] = useState<string>('all');
   const [trades, setTrades] = useState<Trade[]>(INITIAL_TRADES);
   const [activeTab, setActiveTab] = useState<DashboardTab>('OVERVIEW');
   const [calendarAccountId, setCalendarAccountId] = useState<string>('ALL');
@@ -221,6 +222,23 @@ export default function DashboardPage() {
   const portfolioStats = useMemo(() => {
     return calculateAccountStats(trades, portfolioInitialBalance);
   }, [trades, portfolioInitialBalance]);
+
+  const overviewAccount = useMemo(
+    () => accounts.find((account) => account.id === selectedOverviewAccountId) || null,
+    [accounts, selectedOverviewAccountId]
+  );
+
+  const overviewTrades = useMemo(() => {
+    if (!overviewAccount) return trades;
+    return trades.filter((trade) => trade.accountId === overviewAccount.id);
+  }, [trades, overviewAccount]);
+
+  const overviewInitialBalance = overviewAccount?.initialBalance ?? portfolioInitialBalance;
+
+  const overviewStats = useMemo(() => {
+    if (!overviewAccount) return portfolioStats;
+    return calculateAccountStats(overviewTrades, overviewInitialBalance);
+  }, [overviewAccount, overviewTrades, overviewInitialBalance, portfolioStats]);
 
   // Trades for P&L Calendar tab (allows filtering by specific account or all accounts)
   const calendarTrades = useMemo(() => {
@@ -515,10 +533,13 @@ export default function DashboardPage() {
           onToggleSidebar={() => setIsSidebarCollapsed((prev) => !prev)}
           activeTab={activeTab}
           onSelectTab={setActiveTab}
-          accountsCount={accounts.length}
           selectedDateStr={selectedDateStr}
           onClearDateFilter={() => setSelectedDateStr(null)}
           onOpenImportModal={() => setIsImportModalOpen(true)}
+          accounts={accounts}
+          selectedAccountId={overviewAccount?.id ?? 'all'}
+          onSelectAccount={setSelectedOverviewAccountId}
+          totalTradeCount={trades.length}
         />
 
         {/* Main Dashboard Workspace */}
@@ -561,8 +582,10 @@ export default function DashboardPage() {
               account={selectedAccount}
               accounts={accounts}
               onSelectAccount={setSelectedAccountId}
-              stats={portfolioStats}
-              trades={trades}
+              stats={overviewStats}
+              trades={overviewTrades}
+              initialBalance={overviewInitialBalance}
+              accountLabel={overviewAccount?.name ?? 'Portfolio Summation (All Accounts)'}
               onViewAllTrades={() => setActiveTab('LOG')}
               onOpenNewTrade={() => setIsModalOpen(true)}
               onOpenSyncModal={() => setIsSyncModalOpen(true)}
