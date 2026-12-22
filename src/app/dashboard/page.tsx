@@ -496,7 +496,7 @@ export default function DashboardPage() {
   // Show authenticating terminal screen while session is being verified
   if (authLoading || !user) {
     return (
-      <div className="min-h-screen bg-[#0D0D0F] flex flex-col items-center justify-center space-y-4 text-slate-300">
+      <div className="min-h-screen bg-bg-canvas flex flex-col items-center justify-center space-y-4 text-text-secondary">
         <div className="w-10 h-10 border-2 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin" />
         <div className="text-center space-y-1">
           <p className="text-sm font-bold tracking-tight text-white font-heading">
@@ -511,7 +511,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0D0D0F] text-slate-100 flex selection:bg-blue-600/30 selection:text-blue-200">
+    <div className="min-h-screen bg-bg-canvas text-text-primary flex selection:bg-blue-600/30 selection:text-blue-200">
       {/* Side Navigation Bar */}
       <Sidebar
         activeTab={activeTab}

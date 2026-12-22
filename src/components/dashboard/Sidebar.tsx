@@ -190,7 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Desktop Expand / Collapse Button directly in top row */}
           <button
             onClick={onToggleCollapse}
-            className="hidden md:flex p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
+          className="hidden md:flex p-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-elevated transition-colors cursor-pointer"
             title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
@@ -200,7 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Close button on mobile */}
           <button
             onClick={onCloseMobile}
-            className="md:hidden p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/[0.05] cursor-pointer"
+            className="md:hidden p-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-elevated cursor-pointer"
             aria-label="Close sidebar"
           >
             <X className="w-5 h-5" strokeWidth={1.5} />
@@ -210,7 +210,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {navGroups.map((group) => (
           <div key={group.label} className="px-3 space-y-1 pt-2">
             {!isCollapsed && (
-              <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-2 py-1">
+              <p className="text-[11px] font-medium text-text-muted uppercase tracking-[0.06em] px-2 py-1">
                 {group.label}
               </p>
             )}
@@ -224,11 +224,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   title={item.label}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
+                      ? 'bg-bg-elevated text-text-primary border border-border-strong'
+                      : 'text-text-secondary hover:text-text-primary hover:bg-bg-elevated'
                   } ${isCollapsed ? 'justify-center px-0' : ''}`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-blue-400' : 'text-slate-400'}`} strokeWidth={1.5} />
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-text-primary' : 'text-text-secondary'}`} strokeWidth={1.5} />
                   {!isCollapsed && <span className="flex-1 text-left truncate">{item.label}</span>}
                 </button>
               );
@@ -238,7 +238,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <div className="px-3 space-y-1 pt-2">
           {!isCollapsed && (
-            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-2 py-1">
+            <p className="text-[11px] font-medium text-text-muted uppercase tracking-[0.06em] px-2 py-1">
               Account
             </p>
           )}
@@ -252,11 +252,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title={item.label}
                 className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
+                    ? 'bg-bg-elevated text-text-primary border border-border-strong'
+                    : 'text-text-secondary hover:text-text-primary hover:bg-bg-elevated'
                 } ${isCollapsed ? 'justify-center px-0' : ''}`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-blue-400' : 'text-slate-400'}`} strokeWidth={1.5} />
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-text-primary' : 'text-text-secondary'}`} strokeWidth={1.5} />
                 {!isCollapsed && <span className="flex-1 text-left truncate">{item.label}</span>}
               </button>
             );
@@ -271,19 +271,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
               if (isMobileOpen) onCloseMobile();
             }}
             title="MT4/MT5 Webhook Sync"
-            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs bg-[#131317] border border-white/[0.06] hover:border-white/[0.12] transition-colors cursor-pointer ${
+            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs bg-bg-surface border border-border-subtle hover:bg-bg-elevated hover:border-border-strong transition-colors cursor-pointer ${
               isCollapsed ? 'justify-center px-0' : ''
             }`}
           >
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                accounts.find((a) => a.id === selectedAccountId)?.syncEnabled ? 'bg-emerald-400' : 'bg-slate-500'
+                accounts.find((a) => a.id === selectedAccountId)?.syncEnabled ? 'bg-text-muted' : 'bg-text-muted/60'
               }`}
             />
             {!isCollapsed && (
               <div className="flex-1 text-left flex items-center justify-between">
-                <span className="text-[11px] font-medium text-slate-300">EA Webhook</span>
-                <span className="text-[10px] text-slate-500 font-mono">
+                <span className="text-[11px] font-medium text-text-secondary">EA Webhook</span>
+                <span className="text-[10px] text-text-muted font-mono">
                   {accounts.find((a) => a.id === selectedAccountId)?.syncEnabled ? 'Active' : 'Offline'}
                 </span>
               </div>
@@ -293,7 +293,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom section: User Profile Card */}
-      <div className="p-3 border-t border-white/[0.06]">
+      <div className="p-3 border-t border-border-subtle">
         {/* User Identity - Profile picture and names only */}
         {isCollapsed ? (
           <button
@@ -323,7 +323,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => handleItemClick('PROFILE')}
-            className="w-full bg-[#131317] hover:bg-white/[0.04] border border-white/[0.06] hover:border-white/[0.12] rounded-lg p-2.5 flex items-center gap-2.5 transition-colors text-left cursor-pointer group"
+            className="w-full bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong rounded-md p-2.5 flex items-center gap-2.5 transition-colors text-left cursor-pointer group"
             title={`View profile: ${displayName}`}
           >
             {avatarUrl && !imgError ? (
@@ -343,7 +343,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <span className="text-xs font-medium text-slate-200 block truncate font-heading group-hover:text-white transition-colors">
+              <span className="text-xs font-medium text-text-primary block truncate font-heading">
                 {displayName}
               </span>
             </div>
@@ -366,7 +366,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Mobile Drawer */}
       <aside
-        className={`fixed top-0 left-0 bottom-0 w-64 bg-black border-r border-white/[0.08] z-50 md:hidden transition-transform duration-300 ease-in-out ${
+        className={`fixed top-0 left-0 bottom-0 w-64 bg-bg-surface border-r border-border-subtle z-50 md:hidden transition-transform duration-300 ease-in-out ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -375,7 +375,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Desktop Sticky Sidebar */}
       <aside
-        className={`hidden md:block sticky top-0 h-screen bg-black border-r border-white/[0.08] transition-all duration-200 shrink-0 z-30 ${
+        className={`hidden md:block sticky top-0 h-screen bg-bg-surface border-r border-border-subtle transition-all duration-200 shrink-0 z-30 ${
           isCollapsed ? 'w-16' : 'w-56'
         }`}
       >

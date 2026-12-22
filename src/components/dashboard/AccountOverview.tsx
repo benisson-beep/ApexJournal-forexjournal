@@ -55,7 +55,7 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
   if (!account && accounts.length === 0) {
     return (
       <div className="space-y-6">
-        <div className="bg-[#131317] border border-white/[0.08] rounded-xl p-8 sm:p-12 text-center max-w-2xl mx-auto space-y-4">
+        <div className="bg-bg-surface border border-border-subtle rounded-lg p-8 sm:p-12 text-center max-w-2xl mx-auto space-y-4">
           <div className="w-14 h-14 mx-auto rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
             <Wallet className="w-7 h-7" strokeWidth={1.5} />
           </div>
@@ -71,7 +71,7 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
             {onNavigateToAccounts && (
               <button
                 onClick={onNavigateToAccounts}
-                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-medium text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer"
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-medium text-xs px-4 py-2.5 rounded-md transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" strokeWidth={2} />
                 <span>Configure Trading Account</span>
@@ -79,7 +79,7 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
             )}
             <button
               onClick={onOpenSyncModal}
-              className="flex items-center gap-2 bg-[#18181E] hover:bg-[#22222a] border border-white/[0.08] text-slate-200 font-medium text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-2 bg-[#18181E] hover:bg-[#22222a] border border-white/[0.08] text-slate-200 font-medium text-xs px-4 py-2.5 rounded-md transition-colors cursor-pointer"
             >
               <Zap className="w-4 h-4 text-slate-400" strokeWidth={1.5} />
               <span>Connect EA Webhook</span>
@@ -99,10 +99,10 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
       <ExecutionStats trades={trades} accountLabel={accountLabel} />
 
       {/* Recent executions */}
-      <div className="bg-[#131317] border border-white/[0.07] rounded-lg overflow-hidden">
-        <div className="p-3.5 px-4 border-b border-white/[0.06] flex items-center justify-between bg-[#18181E]">
+      <div className="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden">
+        <div className="p-3.5 px-4 border-b border-border-subtle flex items-center justify-between bg-bg-elevated">
           <div>
-            <h3 className="text-xs sm:text-sm font-heading font-semibold text-slate-100 uppercase tracking-wider">
+            <h3 className="text-[11px] font-medium font-heading text-text-muted uppercase tracking-[0.06em]">
               Recent Executions
             </h3>
           </div>
@@ -121,39 +121,39 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
             No trades logged for this account yet.
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.04] text-xs">
+          <div className="divide-y divide-border-subtle text-xs">
             {recentTrades.map((t) => {
               const isWin = t.netPnl > 0;
               return (
                 <div
                   key={t.id}
-                  className="p-2.5 px-4 flex items-center justify-between hover:bg-white/[0.02] transition-colors"
+                  className="p-2.5 px-4 flex items-center justify-between hover:bg-bg-elevated transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="font-bold text-white font-mono">{t.symbol}</span>
+                    <span className="font-bold text-text-primary font-mono">{t.symbol}</span>
                     <span
-                      className={`text-[10px] font-mono px-1.5 py-0.2 rounded uppercase ${
+                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md uppercase border ${
                         t.direction === 'BUY'
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                          : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                          ? 'bg-pnl-profit/10 text-pnl-profit border-pnl-profit/25'
+                          : 'bg-pnl-loss/10 text-pnl-loss border-pnl-loss/25'
                       }`}
                     >
                       {t.direction} {t.lotSize}L
                     </span>
-                    <span className="text-[11px] text-slate-500 font-mono hidden sm:inline">
+                    <span className="text-[11px] text-text-muted font-mono tabular-nums hidden sm:inline">
                       {t.openPrice} → {t.closePrice}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-4">
-                    <span className="text-slate-500 font-mono hidden md:inline text-[11px]">
+                    <span className="text-text-secondary font-mono hidden md:inline text-[11px]">
                       {t.pips >= 0 ? `+${t.pips}` : t.pips} pips
                     </span>
                     <span
-                      className={`font-mono font-medium text-xs px-2 py-0.5 rounded ${
+                      className={`font-mono tabular-nums font-medium text-xs px-2 py-0.5 rounded-md border ${
                         isWin
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                          : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                          ? 'bg-pnl-profit/10 text-pnl-profit border-pnl-profit/25'
+                          : 'bg-pnl-loss/10 text-pnl-loss border-pnl-loss/25'
                       }`}
                     >
                       {isWin ? '+' : ''}${t.netPnl.toLocaleString('en-US', { minimumFractionDigits: 2 })}
@@ -166,7 +166,7 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
         )}
 
         {/* Big Bottom Action Bar */}
-        <div className="p-3.5 bg-[#18181E] border-t border-white/[0.06] text-center">
+        <div className="p-3.5 bg-bg-elevated border-t border-border-subtle text-center">
           <button
             onClick={onViewAllTrades}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-medium text-xs px-5 py-2 rounded-md transition-colors cursor-pointer"

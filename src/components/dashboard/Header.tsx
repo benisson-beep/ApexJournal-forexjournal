@@ -79,14 +79,14 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="bg-black/95 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-6 py-2.5 border-b border-white/[0.08]">
+    <header className="bg-bg-surface sticky top-0 z-40 px-4 sm:px-6 py-2.5 border-b border-border-subtle">
       <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-3 min-w-0">
         {/* Left Side: Mobile Menu Button & Desktop Expand Button when collapsed + Page Title */}
         <div className="flex items-center gap-3 shrink-0">
           {onOpenMobileMenu && (
             <button
               onClick={onOpenMobileMenu}
-              className="md:hidden p-1.5 -ml-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/[0.05] cursor-pointer transition-colors"
+              className="md:hidden p-1.5 -ml-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-elevated cursor-pointer transition-colors"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" strokeWidth={1.5} />
@@ -96,7 +96,7 @@ export const Header: React.FC<HeaderProps> = ({
           {isSidebarCollapsed && onToggleSidebar && (
             <button
               onClick={onToggleSidebar}
-              className="hidden md:flex items-center gap-1.5 p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
+              className="hidden md:flex items-center gap-1.5 p-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-elevated transition-colors cursor-pointer"
               title="Expand sidebar"
               aria-label="Expand sidebar"
             >
@@ -104,7 +104,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          <h1 className="text-sm sm:text-base font-bold text-white font-sans tracking-tight">
+          <h1 className="text-sm sm:text-base font-bold text-text-primary font-sans tracking-tight">
             {PAGE_TITLES[activeTab] || 'Dashboard'}
           </h1>
         </div>
@@ -112,13 +112,13 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Right Side: Date Filter, Account Switcher & Primary Actions */}
         <div className="flex items-center gap-2 shrink-0">
           {selectedDateStr && (
-            <div className="text-xs text-slate-400 font-mono flex items-center gap-2 mr-1 bg-[#131317] border border-white/[0.06] px-2.5 py-1.5 rounded-md">
+            <div className="text-xs text-text-secondary font-mono flex items-center gap-2 mr-1 bg-bg-surface border border-border-subtle px-2.5 py-1.5 rounded-md">
               <span>
-                Filter: <strong className="text-emerald-400">{selectedDateStr}</strong>
+                Filter: <strong className="text-text-primary">{selectedDateStr}</strong>
               </span>
               <button
                 onClick={onClearDateFilter}
-                className="text-[11px] underline text-slate-400 hover:text-slate-200 cursor-pointer"
+                className="text-[11px] underline text-text-secondary hover:text-text-primary cursor-pointer"
               >
                 Clear
               </button>
@@ -129,7 +129,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="Select dashboard account"
             value={selectedAccountId}
             onChange={(event) => onSelectAccount(event.target.value)}
-            className="max-w-[180px] sm:max-w-[240px] bg-[#131317] hover:bg-[#18181E] border border-white/[0.06] hover:border-white/[0.12] text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-md transition-colors cursor-pointer"
+            className="h-8 max-w-[180px] sm:max-w-[240px] bg-bg-surface hover:bg-bg-elevated border border-border-strong text-text-primary text-xs font-medium px-2.5 py-0 rounded-md transition-colors cursor-pointer"
           >
             <option value="all">All Active Accounts ({totalTradeCount} trades)</option>
             {accountGroups.map(({ label, accounts: groupedAccounts }) => (
@@ -150,19 +150,19 @@ export const Header: React.FC<HeaderProps> = ({
             ))}
           </select>
 
-            <div className="flex items-center gap-2 border-l border-white/[0.08] pl-2">
+          <div className="flex items-center gap-2 border-l border-border-subtle pl-2">
               <button
                 onClick={onOpenImportModal}
-                className="flex items-center gap-1.5 bg-[#131317] hover:bg-[#18181E] border border-white/[0.06] hover:border-white/[0.12] text-slate-200 text-xs font-medium px-3 py-1.5 rounded-md transition-colors cursor-pointer"
+                className="h-8 flex items-center gap-1.5 bg-bg-surface hover:bg-bg-elevated border border-border-strong text-text-primary text-xs font-medium px-3 rounded-md transition-colors cursor-pointer"
               >
-                <Upload className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
+                <Upload className="w-3.5 h-3.5 text-text-secondary" strokeWidth={1.5} />
                 <span className="hidden sm:inline">Import CSV</span>
               </button>
 
               {onOpenNewTrade && (
                 <button
                   onClick={onOpenNewTrade}
-                  className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold text-xs px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer shadow-sm shadow-blue-900/20"
+                  className="h-8 flex items-center gap-1.5 bg-accent hover:opacity-90 active:opacity-80 text-accent-foreground font-semibold text-xs px-3.5 rounded-md transition-opacity cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                   <span>Log Trade</span>
