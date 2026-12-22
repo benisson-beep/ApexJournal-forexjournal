@@ -1,40 +1,44 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-bg-canvas: var(--bg-canvas);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-pnl-profit: var(--pnl-profit);
+  --color-pnl-loss: var(--pnl-loss);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+}
+
 @layer base {
   :root {
-    --bg-main: #0D0D0F;
-    --bg-surface-1: #131317;
-    --bg-surface-2: #18181E;
-    --bg-surface-3: #202027;
-    
-    --border-subtle: rgba(255, 255, 255, 0.07);
-    --border-muted: rgba(255, 255, 255, 0.12);
-    
-    --text-primary: #f3f4f6;
-    --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
-    
-    /* Trading P&L financial conventions ONLY */
-    --profit: #10b981;
-    --profit-bg: rgba(16, 185, 129, 0.08);
-    --profit-border: rgba(16, 185, 129, 0.2);
-    
-    --loss: #f43f5e;
-    --loss-bg: rgba(244, 63, 94, 0.08);
-    --loss-border: rgba(244, 63, 94, 0.2);
-
-    /* Restrained Institutional Accent (Non-Green) */
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
-    --accent-subtle: rgba(37, 99, 235, 0.12);
-    --accent-border: rgba(37, 99, 235, 0.25);
+    color-scheme: dark;
+    --bg-canvas: #09090b;
+    --bg-surface: #111215;
+    --bg-elevated: #181a1f;
+    --border-subtle: #22252b;
+    --border-strong: #32363f;
+    --text-primary: #f4f4f5;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+    --pnl-profit: #10b981;
+    --pnl-loss: #ef4444;
+    --accent: #f4f4f5;
+    --accent-foreground: #09090b;
   }
 
   body {
-    background-color: var(--bg-main);
+    background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
@@ -43,7 +47,11 @@
 }
 
 .font-mono {
-  font-family: var(--font-geist-mono), monospace;
+  font-family: var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
   font-variant-numeric: tabular-nums;
 }
 
