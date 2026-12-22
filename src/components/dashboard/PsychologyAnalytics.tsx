@@ -7,12 +7,17 @@ import {
   calculateSetupAnalytics,
   calculateSessionAnalytics,
 } from '../../lib/analytics-math';
+import { AiTradeReview } from './AiTradeReview';
 
 interface PsychologyAnalyticsProps {
   trades: Trade[];
+  scopeLabel?: 'All Active Accounts' | 'Selected Account';
 }
 
-export const PsychologyAnalytics: React.FC<PsychologyAnalyticsProps> = ({ trades }) => {
+export const PsychologyAnalytics: React.FC<PsychologyAnalyticsProps> = ({
+  trades,
+  scopeLabel = 'All Active Accounts',
+}) => {
   const { mistakes, totalMistakeLoss, cleanPnl } = calculateMistakeAnalytics(trades);
   const setups = calculateSetupAnalytics(trades);
   const sessions = calculateSessionAnalytics(trades);
@@ -21,6 +26,8 @@ export const PsychologyAnalytics: React.FC<PsychologyAnalyticsProps> = ({ trades
 
   return (
     <div className="space-y-6">
+      <AiTradeReview trades={trades} scopeLabel={scopeLabel} />
+
       {/* 1. Cost of Mistakes Hero Banner */}
       <div className="bg-bg-surface border border-border-subtle rounded-lg p-5 relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

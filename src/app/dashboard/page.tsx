@@ -674,7 +674,10 @@ export default function DashboardPage() {
 
           {/* View 4: Psychology & Edge Analytics */}
           {activeTab === 'PSYCHOLOGY' && (
-            <PsychologyAnalytics trades={overviewTrades} />
+            <PsychologyAnalytics
+              trades={overviewTrades}
+              scopeLabel={overviewAccount ? 'Selected Account' : 'All Active Accounts'}
+            />
           )}
 
           {/* View 5: Trader Profile & Playbook */}
