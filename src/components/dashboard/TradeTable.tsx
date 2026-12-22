@@ -84,14 +84,14 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
   };
 
   return (
-    <div className="bg-[#131317] border border-white/[0.07] rounded-lg overflow-hidden">
+    <div className="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden">
       {/* Table Controls & Filter Bar */}
-      <div className="p-3.5 sm:p-4 border-b border-white/[0.06] flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#18181E]">
+      <div className="p-3.5 sm:p-4 border-b border-border-subtle flex flex-col md:flex-row md:items-center justify-between gap-3 bg-bg-elevated">
         <div className="flex items-center gap-2.5">
-          <h2 className="text-sm sm:text-base font-heading font-semibold text-white tracking-tight">
+          <h2 className="text-[11px] font-medium font-heading text-text-muted uppercase tracking-[0.06em]">
             Trade Execution Log
           </h2>
-          <span className="text-xs font-mono text-slate-400 bg-white/[0.04] border border-white/[0.06] px-2 py-0.5 rounded">
+          <span className="text-xs font-mono text-text-secondary bg-bg-surface border border-border-subtle px-2 py-0.5 rounded-md">
             {filteredTrades.length} {filteredTrades.length === 1 ? 'deal' : 'deals'}
           </span>
         </div>
@@ -101,7 +101,7 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
           {onOpenNewTrade && (
             <button
               onClick={onOpenNewTrade}
-              className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-medium text-xs px-3.5 py-1.5 rounded-md transition-colors cursor-pointer mr-1"
+              className="h-8 flex items-center gap-1.5 bg-accent hover:opacity-90 active:opacity-80 text-accent-foreground font-medium text-xs px-3.5 rounded-md transition-opacity cursor-pointer mr-1"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Log Trade</span>
@@ -110,18 +110,18 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
 
           {/* Search Input */}
           <div className="relative min-w-[170px]">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" strokeWidth={1.5} />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" strokeWidth={1.5} />
             <input
               type="text"
               placeholder="Search symbol, tag..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#131317] border border-white/[0.06] focus:border-blue-500/50 rounded-md pl-8 pr-3 py-1 text-xs text-slate-200 placeholder-slate-500 transition-colors outline-none"
+              className="w-full bg-bg-surface border border-border-subtle focus:border-border-strong rounded-md pl-8 pr-3 py-1 text-xs text-text-primary placeholder:text-text-muted transition-colors outline-none"
             />
             {search && (
               <button
                 onClick={() => setSearch('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary cursor-pointer"
               >
                 <X className="w-3 h-3" strokeWidth={1.5} />
               </button>
@@ -132,7 +132,7 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
           <select
             value={selectedSymbol}
             onChange={(e) => setSelectedSymbol(e.target.value)}
-            className="bg-[#131317] border border-white/[0.06] text-xs font-medium text-slate-200 rounded-md px-2.5 py-1 outline-none cursor-pointer hover:border-white/[0.12]"
+            className="bg-bg-surface border border-border-subtle text-xs font-medium text-text-primary rounded-md px-2.5 py-1 outline-none cursor-pointer hover:bg-bg-elevated hover:border-border-strong"
           >
             <option value="ALL">All Symbols</option>
             {uniqueSymbols.map((sym) => (
@@ -146,7 +146,7 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
           <select
             value={selectedSession}
             onChange={(e) => setSelectedSession(e.target.value)}
-            className="bg-[#131317] border border-white/[0.06] text-xs font-medium text-slate-300 rounded-md px-2.5 py-1 outline-none cursor-pointer hover:border-white/[0.12]"
+            className="bg-bg-surface border border-border-subtle text-xs font-medium text-text-secondary rounded-md px-2.5 py-1 outline-none cursor-pointer hover:bg-bg-elevated hover:border-border-strong"
           >
             <option value="ALL">All Sessions</option>
             <option value="London">London</option>
@@ -158,7 +158,7 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
           <select
             value={selectedDirection}
             onChange={(e) => setSelectedDirection(e.target.value)}
-            className="bg-[#131317] border border-white/[0.06] text-xs font-medium text-slate-300 rounded-md px-2.5 py-1 outline-none cursor-pointer hover:border-white/[0.12]"
+            className="bg-bg-surface border border-border-subtle text-xs font-medium text-text-secondary rounded-md px-2.5 py-1 outline-none cursor-pointer hover:bg-bg-elevated hover:border-border-strong"
           >
             <option value="ALL">All Types</option>
             <option value="BUY">BUY Only</option>
@@ -169,7 +169,7 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
           <select
             value={selectedOutcome}
             onChange={(e) => setSelectedOutcome(e.target.value)}
-            className="bg-[#131317] border border-white/[0.06] text-xs font-medium text-slate-300 rounded-md px-2.5 py-1 outline-none cursor-pointer hover:border-white/[0.12]"
+            className="bg-bg-surface border border-border-subtle text-xs font-medium text-text-secondary rounded-md px-2.5 py-1 outline-none cursor-pointer hover:bg-bg-elevated hover:border-border-strong"
           >
             <option value="ALL">All Outcomes</option>
             <option value="WIN">Winners</option>
@@ -182,11 +182,11 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-white/[0.06] bg-[#18181E] text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+            <tr className="border-b border-border-subtle bg-bg-elevated text-[11px] font-medium text-text-muted uppercase tracking-[0.06em]">
               <th className="py-2.5 px-3">
                 <span className="flex items-center gap-1.5">
                   <span>Date / Time</span>
-                  <span className="text-[10px] text-blue-400 font-mono font-normal">({tzAbbr})</span>
+                  <span className="text-[10px] text-text-muted font-mono font-normal">({tzAbbr})</span>
                 </span>
               </th>
               <th className="py-2.5 px-3">Symbol & Type</th>
@@ -200,16 +200,16 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
               <th className="py-2.5 px-3">Tags & Setup</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.04]">
+          <tbody className="divide-y divide-border-subtle">
             {trades.length === 0 ? (
               <tr>
-                <td colSpan={11} className="py-14 text-center text-slate-400">
+                <td colSpan={11} className="py-14 text-center text-text-secondary">
                   <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
-                    <div className="w-10 h-10 rounded-full bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-slate-400 mb-1">
+                    <div className="w-10 h-10 rounded-full bg-bg-elevated border border-border-subtle flex items-center justify-center text-text-secondary mb-1">
                       <Tag className="w-4 h-4" strokeWidth={1.5} />
                     </div>
-                    <p className="text-xs font-semibold text-slate-200">No trades recorded yet</p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs font-semibold text-text-primary">No trades recorded yet</p>
+                    <p className="text-[11px] text-text-muted">
                       Use &ldquo;+ Log Trade&rdquo; from the header or import an MT4/MT5 CSV statement to begin your journal.
                     </p>
                   </div>
@@ -217,11 +217,11 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
               </tr>
             ) : filteredTrades.length === 0 ? (
               <tr>
-                <td colSpan={11} className="py-12 text-center text-slate-400">
+                <td colSpan={11} className="py-12 text-center text-text-secondary">
                   <div className="flex flex-col items-center justify-center gap-2">
-                    <Filter className="w-7 h-7 text-slate-600" strokeWidth={1.5} />
-                    <p className="text-xs font-medium text-slate-300">No trades match your filters</p>
-                    <p className="text-[11px] text-slate-500">Try clearing filters or search criteria</p>
+                    <Filter className="w-7 h-7 text-text-muted" strokeWidth={1.5} />
+                    <p className="text-xs font-medium text-text-secondary">No trades match your filters</p>
+                    <p className="text-[11px] text-text-muted">Try clearing filters or search criteria</p>
                   </div>
                 </td>
               </tr>
@@ -237,13 +237,13 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
                 return (
                   <tr
                     key={trade.id}
-                    className="hover:bg-white/[0.02] transition-colors group"
+                    className="hover:bg-bg-elevated transition-colors group"
                   >
                     {/* Date / Time */}
-                    <td className="py-2.5 px-3 font-mono text-slate-400 whitespace-nowrap">
+                    <td className="py-2.5 px-3 font-mono text-text-secondary whitespace-nowrap">
                       <span>{formatDate(trade.closeTime)}</span>
                       <span
-                        className="text-[10px] text-slate-500 block font-mono"
+                        className="text-[10px] text-text-muted block font-mono"
                         title={`Full ticket: ${trade.ticket}`}
                       >
                         #{trade.ticket.length > 6 ? `…${trade.ticket.slice(-6)}` : trade.ticket}
@@ -253,14 +253,14 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
                     {/* Symbol & Direction */}
                     <td className="py-2.5 px-3 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-slate-200 tracking-tight text-xs">
+                        <span className="font-bold text-text-primary tracking-tight text-xs">
                           {trade.symbol}
                         </span>
                         <span
-                          className={`text-[10px] font-mono px-1.5 py-0.2 rounded uppercase ${
+                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md uppercase border ${
                             trade.direction === 'BUY'
-                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                              : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                              ? 'bg-pnl-profit/10 text-pnl-profit border-pnl-profit/25'
+                              : 'bg-pnl-loss/10 text-pnl-loss border-pnl-loss/25'
                           }`}
                         >
                           {trade.direction}
@@ -269,22 +269,22 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
                     </td>
 
                     {/* Lots */}
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-300 whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-text-secondary whitespace-nowrap">
                       {trade.lotSize.toFixed(2)}
                     </td>
 
                     {/* Entry / Exit */}
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
-                      <div className="text-slate-200">{trade.openPrice}</div>
-                      <div className="text-[10px] text-slate-500">{trade.closePrice}</div>
+                      <div className="text-text-primary">{trade.openPrice}</div>
+                      <div className="text-[10px] text-text-muted">{trade.closePrice}</div>
                     </td>
 
                     {/* SL / TP */}
                     <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[10px] whitespace-nowrap">
                       {(trade.stopLoss !== undefined || trade.takeProfit !== undefined) && (
                         <div className="flex flex-col items-end leading-tight">
-                          {trade.stopLoss !== undefined && <span className="text-rose-400/80">SL {trade.stopLoss}</span>}
-                          {trade.takeProfit !== undefined && <span className="text-emerald-400/80">TP {trade.takeProfit}</span>}
+                          {trade.stopLoss !== undefined && <span className="text-text-secondary">SL {trade.stopLoss}</span>}
+                          {trade.takeProfit !== undefined && <span className="text-text-secondary">TP {trade.takeProfit}</span>}
                         </div>
                       )}
                     </td>
@@ -292,9 +292,9 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
                     {/* Pips */}
                     <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
                       {pipDisplay === null ? (
-                        <span className="text-slate-500">—</span>
+                        <span className="text-text-muted">—</span>
                       ) : (
-                        <span className={pipDisplay > 0 ? 'text-emerald-400' : pipDisplay < 0 ? 'text-rose-400' : 'text-slate-400'}>
+                        <span className="text-text-secondary">
                           {pipDisplay > 0 ? `+${pipDisplay}` : pipDisplay}{points !== null ? ' pts' : ''}
                         </span>
                       )}
@@ -303,12 +303,12 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
                     {/* Net P&L */}
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
                       <span
-                        className={`font-mono font-medium text-xs px-2 py-0.5 rounded ${
+                        className={`font-mono font-medium text-xs px-2 py-0.5 rounded-md border ${
                           isWin
-                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                            ? 'bg-pnl-profit/10 text-pnl-profit border-pnl-profit/25'
                             : isLoss
-                            ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
-                            : 'text-slate-400'
+                            ? 'bg-pnl-loss/10 text-pnl-loss border-pnl-loss/25'
+                            : 'text-text-secondary border-transparent'
                         }`}
                       >
                         {isWin ? '+' : ''}${trade.netPnl.toLocaleString('en-US', { minimumFractionDigits: 2 })}
@@ -319,9 +319,7 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
                     <td className="py-2.5 px-1 text-right font-mono tabular-nums whitespace-nowrap">
                       {trade.rMultiple !== undefined ? (
                         <span
-                          className={`font-mono text-[10px] ${
-                            trade.rMultiple > 0 ? 'text-emerald-400' : 'text-rose-400'
-                          }`}
+                          className="font-mono text-[10px] text-text-secondary"
                         >
                           {trade.rMultiple > 0 ? `+${trade.rMultiple}R` : `${trade.rMultiple}R`}
                         </span>
@@ -330,7 +328,7 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
 
                     {/* Session */}
                     <td className="py-2.5 px-3 whitespace-nowrap">
-                      <span className="text-[10px] font-mono text-slate-400 bg-white/[0.03] border border-white/[0.06] px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] font-mono text-text-secondary bg-bg-elevated border border-border-subtle px-1.5 py-0.5 rounded-md">
                         {trade.session}
                       </span>
                     </td>
@@ -341,13 +339,7 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
                         {trade.tags.map((tag) => (
                           <span
                             key={tag.id}
-                            className={`text-[10px] px-1.5 py-0.2 rounded font-medium flex items-center gap-1 ${
-                              tag.type === 'MISTAKE'
-                                ? 'bg-rose-500/10 text-rose-300 border border-rose-500/25'
-                                : tag.type === 'SETUP'
-                                ? 'bg-blue-500/10 text-blue-300 border border-blue-500/25'
-                                : 'bg-white/[0.04] text-slate-300 border border-white/[0.06]'
-                            }`}
+                            className="text-[10px] px-1.5 py-0.5 rounded-md font-medium flex items-center gap-1 bg-bg-elevated text-text-secondary border border-border-subtle"
                           >
                             <Tag className="w-2.5 h-2.5" strokeWidth={1.5} />
                             {tag.name}
@@ -358,11 +350,11 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
 
                     {/* Action */}
                     <td className="relative w-px p-0">
-                      <div className="absolute right-0 top-1/2 z-10 flex -translate-y-1/2 items-center gap-1.5 bg-[#131317] pl-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="absolute right-0 top-1/2 z-10 flex -translate-y-1/2 items-center gap-1.5 bg-bg-surface pl-2 opacity-0 group-hover:opacity-100 transition-opacity">
                         {onEditTrade && (
                           <button
                             onClick={() => onEditTrade(trade)}
-                            className="text-slate-400 hover:text-blue-400 p-1 rounded hover:bg-blue-500/10 transition-colors cursor-pointer"
+                            className="text-text-secondary hover:text-text-primary p-1 rounded-md hover:bg-bg-elevated transition-colors cursor-pointer"
                             title="Edit trade execution"
                           >
                             <Edit2 className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -370,7 +362,7 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
                         )}
                         <button
                           onClick={() => onDeleteTrade(trade.id)}
-                          className="text-slate-400 hover:text-rose-400 p-1 rounded hover:bg-rose-500/10 transition-colors cursor-pointer"
+                          className="text-text-secondary hover:text-text-primary p-1 rounded-md hover:bg-bg-elevated transition-colors cursor-pointer"
                           title="Delete trade"
                         >
                           <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
