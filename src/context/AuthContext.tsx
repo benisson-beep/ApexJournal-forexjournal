@@ -164,17 +164,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signUpWithEmail = async (email: string, password: string, fullName?: string) => {
     setIsLoading(true);
     try {
+      const normalizedEmail = email.trim();
       const redirectUrl =
         typeof window !== 'undefined'
           ? `${window.location.origin}/auth/callback`
           : undefined;
 
       const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
+        email: normalizedEmail,
         password,
         options: {
           data: {
-            full_name: fullName?.trim() || '',
+            full_name: fullName?.trim() || normalizedEmail.split('@')[0],
           },
           emailRedirectTo: redirectUrl,
         },
