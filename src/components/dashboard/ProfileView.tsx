@@ -280,17 +280,17 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
     <div className="max-w-2xl mx-auto space-y-6 pb-12">
       {/* 1. Profile Header */}
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-white font-heading">
+        <h1 className="text-[11px] font-medium tracking-[0.06em] text-text-muted uppercase font-heading">
           PROFILE
         </h1>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-text-secondary mt-1">
           Manage your personal information and basic trading preferences.
         </p>
       </div>
 
       {/* 2. Top Identity Block */}
       <div className="flex items-center gap-4 py-1">
-        <div className="relative w-16 h-16 rounded-full overflow-hidden border border-white/[0.12] bg-[#16161c] flex items-center justify-center shrink-0">
+        <div className="relative w-16 h-16 rounded-full overflow-hidden border border-border-subtle bg-bg-elevated flex items-center justify-center shrink-0">
           {avatarUrl ? (
             <Image
               src={avatarUrl}
@@ -302,17 +302,17 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
               className="w-full h-full object-cover"
             />
           ) : (
-            <span className="text-base font-bold font-heading text-white tracking-wider">
+            <span className="text-base font-bold font-heading text-text-primary tracking-[0.06em]">
               {initials}
             </span>
           )}
         </div>
 
         <div className="flex-1 min-w-0">
-          <h2 className="text-sm font-semibold text-white truncate font-heading">
+          <h2 className="text-sm font-semibold text-text-primary truncate font-heading">
             {traderName || 'Trader'}
           </h2>
-          <p className="text-xs text-slate-400 truncate">
+          <p className="text-xs text-text-secondary truncate">
             {email || 'No email provided'}
           </p>
           <div className="flex items-center gap-2 mt-1.5">
@@ -326,17 +326,17 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="text-xs font-medium text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
+              className="text-xs font-medium text-text-primary bg-bg-surface border border-border-subtle hover:border-border-strong px-2.5 py-1 rounded-md transition-colors cursor-pointer"
             >
               Change Photo
             </button>
             {avatarUrl && (
               <>
-                <span className="text-slate-600 text-xs">•</span>
+                <span className="text-text-muted text-xs">•</span>
                 <button
                   type="button"
                   onClick={handleRemoveAvatar}
-                  className="text-xs font-medium text-rose-400 hover:text-rose-300 transition-colors cursor-pointer"
+                  className="text-xs font-medium text-text-secondary bg-bg-surface border border-border-subtle hover:border-border-strong px-2.5 py-1 rounded-md transition-colors cursor-pointer"
                 >
                   Remove
                 </button>
@@ -348,14 +348,14 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
 
       <form onSubmit={handleSaveProfile} className="space-y-6">
         {/* 3. Personal Information */}
-        <div className="pt-6 border-t border-white/[0.06] space-y-4">
-          <h3 className="text-xs font-semibold text-slate-200 uppercase tracking-wider font-heading">
+        <div className="pt-6 border-t border-border-subtle space-y-4">
+          <h3 className="text-[11px] font-medium text-text-muted uppercase tracking-[0.06em] font-heading">
             Personal Information
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300 block">
+              <label className="text-xs font-medium text-text-secondary block">
                 Trader Name / Handle
               </label>
               <input
@@ -364,12 +364,12 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
                 onChange={(e) => setTraderName(e.target.value)}
                 placeholder="e.g. Alex M."
                 required
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none transition-colors"
+                className="w-full bg-bg-canvas border border-border-subtle focus:border-border-strong rounded-md px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none transition-colors"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300 block">
+              <label className="text-xs font-medium text-text-secondary block">
                 Email Address
               </label>
               <input
@@ -378,28 +378,28 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="trader@apexjournal.io"
                 required
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none transition-colors"
+                className="w-full bg-bg-canvas border border-border-subtle focus:border-border-strong rounded-md px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none transition-colors"
               />
             </div>
           </div>
         </div>
 
         {/* 4. Trading Preferences */}
-        <div className="pt-6 border-t border-white/[0.06] space-y-4">
-          <h3 className="text-xs font-semibold text-slate-200 uppercase tracking-wider font-heading">
+        <div className="pt-6 border-t border-border-subtle space-y-4">
+          <h3 className="text-[11px] font-medium text-text-muted uppercase tracking-[0.06em] font-heading">
             Trading Preferences
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Trading Style */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300 block">
+              <label className="text-xs font-medium text-text-secondary block">
                 Trading Style
               </label>
               <select
                 value={tradingStyle}
                 onChange={(e) => setTradingStyle(e.target.value)}
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white focus:outline-none cursor-pointer transition-colors"
+                className="w-full bg-bg-canvas border border-border-subtle focus:border-border-strong rounded-md px-3 py-2 text-xs text-text-primary focus:outline-none cursor-pointer transition-colors"
               >
                 <option value="Scalper">Scalper</option>
                 <option value="Day Trader">Day Trader</option>
@@ -411,13 +411,13 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
 
             {/* Experience Level */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300 block">
+              <label className="text-xs font-medium text-text-secondary block">
                 Experience Level
               </label>
               <select
                 value={experience}
                 onChange={(e) => setExperience(e.target.value)}
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white focus:outline-none cursor-pointer transition-colors"
+                className="w-full bg-bg-canvas border border-border-subtle focus:border-border-strong rounded-md px-3 py-2 text-xs text-text-primary focus:outline-none cursor-pointer transition-colors"
               >
                 <option value="Beginner">Beginner</option>
                 <option value="Developing">Developing</option>
@@ -428,13 +428,13 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
 
             {/* Primary Trading Session */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300 block">
+              <label className="text-xs font-medium text-text-secondary block">
                 Primary Trading Session
               </label>
               <select
                 value={primarySession}
                 onChange={(e) => setPrimarySession(e.target.value)}
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white focus:outline-none cursor-pointer transition-colors"
+                className="w-full bg-bg-canvas border border-border-subtle focus:border-border-strong rounded-md px-3 py-2 text-xs text-text-primary focus:outline-none cursor-pointer transition-colors"
               >
                 <option value="London">London</option>
                 <option value="New York">New York</option>
@@ -445,13 +445,13 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
 
             {/* Operational Timezone */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300 block">
+              <label className="text-xs font-medium text-text-secondary block">
                 Operational Timezone
               </label>
               <select
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white focus:outline-none cursor-pointer transition-colors"
+                className="w-full bg-bg-canvas border border-border-subtle focus:border-border-strong rounded-md px-3 py-2 text-xs font-mono tabular-nums text-text-primary focus:outline-none cursor-pointer transition-colors"
               >
                 {availableTimezones.map((tz) => (
                   <option key={tz.value} value={tz.value}>
@@ -463,13 +463,13 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
 
             {/* Preferred Base Currency */}
             <div className="space-y-1.5 sm:col-span-2">
-              <label className="text-xs font-medium text-slate-300 block">
+              <label className="text-xs font-medium text-text-secondary block">
                 Preferred Base Currency
               </label>
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white focus:outline-none cursor-pointer transition-colors"
+                className="w-full bg-bg-canvas border border-border-subtle focus:border-border-strong rounded-md px-3 py-2 text-xs font-mono text-text-primary focus:outline-none cursor-pointer transition-colors"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -482,7 +482,7 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
         </div>
 
         {/* 5. Save Action */}
-        <div className="pt-6 border-t border-white/[0.06] flex items-center justify-between sm:justify-end gap-3">
+        <div className="pt-6 border-t border-border-subtle flex items-center justify-between sm:justify-end gap-3">
           {errorMessage && (
             <span className="text-xs text-rose-400 font-medium">
               {errorMessage}
@@ -499,7 +499,7 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
           <button
             type="submit"
             disabled={isSaving}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 disabled:opacity-50 text-white font-medium text-xs px-4 py-2 rounded-lg transition-colors cursor-pointer shadow-sm ml-auto"
+            className="flex items-center gap-2 bg-accent hover:opacity-90 active:opacity-80 disabled:opacity-50 text-accent-foreground font-medium text-xs px-4 py-2 rounded-md transition-opacity cursor-pointer ml-auto"
           >
             <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
           </button>
@@ -507,18 +507,18 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
       </form>
 
       {/* 6. Security & Password Change */}
-      <div className="pt-8 border-t border-white/[0.06] space-y-4">
+      <div className="pt-8 border-t border-border-subtle space-y-4">
         <div className="flex items-center gap-2">
-          <KeyRound className="w-4 h-4 text-blue-400" />
-          <h3 className="text-xs font-semibold text-slate-200 uppercase tracking-wider font-heading">
+          <KeyRound className="w-4 h-4 text-text-secondary" />
+          <h3 className="text-[11px] font-medium text-text-muted uppercase tracking-[0.06em] font-heading">
             Security & Authentication
           </h3>
         </div>
 
-        <div className="bg-[#131317] border border-white/[0.06] rounded-xl p-4 space-y-4">
+        <div className="bg-bg-surface border border-border-subtle rounded-lg p-4 space-y-4">
           <div>
-            <span className="text-xs font-medium text-slate-200 block">Change Account Password</span>
-            <span className="text-[11px] text-slate-400 block mt-0.5">
+            <span className="text-xs font-medium text-text-primary block">Change Account Password</span>
+            <span className="text-[11px] text-text-secondary block mt-0.5">
               Update the password associated with your real trading account ({email}).
             </span>
           </div>
@@ -539,7 +539,7 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-[11px] font-medium text-slate-400 block">
+              <label className="text-[11px] font-medium text-text-secondary block">
                 New Password
               </label>
               <input
@@ -548,12 +548,12 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="••••••••••••"
                 minLength={6}
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none transition-colors font-mono"
+                className="w-full bg-bg-canvas border border-border-subtle focus:border-border-strong rounded-md px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none transition-colors font-mono"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-medium text-slate-400 block">
+              <label className="text-[11px] font-medium text-text-secondary block">
                 Confirm New Password
               </label>
               <input
@@ -562,7 +562,7 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••••••"
                 minLength={6}
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none transition-colors font-mono"
+                className="w-full bg-bg-canvas border border-border-subtle focus:border-border-strong rounded-md px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none transition-colors font-mono"
               />
             </div>
           </div>
@@ -572,9 +572,9 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
               type="button"
               onClick={handleUpdatePassword}
               disabled={passwordLoading || !newPassword}
-              className="flex items-center gap-1.5 bg-[#18181E] hover:bg-[#202028] border border-white/[0.08] hover:border-white/[0.15] text-slate-200 disabled:opacity-50 text-xs font-medium px-3.5 py-2 rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong text-text-primary disabled:opacity-50 text-xs font-medium px-3.5 py-2 rounded-md transition-colors cursor-pointer"
             >
-              <KeyRound className="w-3.5 h-3.5 text-blue-400" />
+              <KeyRound className="w-3.5 h-3.5 text-text-secondary" />
               <span>{passwordLoading ? 'Updating...' : 'Update Password'}</span>
             </button>
           </div>
@@ -582,12 +582,12 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
       </div>
 
       {/* 7. Session Sign Out Card */}
-      <div className="pt-6 border-t border-white/[0.06] flex items-center justify-between">
+      <div className="pt-6 border-t border-border-subtle flex items-center justify-between">
         <div>
-          <span className="text-xs font-semibold text-slate-200 block font-heading">
+          <span className="text-xs font-semibold text-text-primary block font-heading">
             Session Management
           </span>
-          <span className="text-[11px] text-slate-400 block mt-0.5">
+          <span className="text-[11px] text-text-secondary block mt-0.5">
             Securely sign out of this browser terminal session.
           </span>
         </div>
@@ -595,7 +595,7 @@ export const ProfileView: React.FC<ProfileViewProps> = () => {
         <button
           type="button"
           onClick={handleSignOut}
-          className="flex items-center gap-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-300 text-xs font-medium px-4 py-2 rounded-lg transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong text-text-secondary text-xs font-medium px-4 py-2 rounded-md transition-colors cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Sign Out</span>

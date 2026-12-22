@@ -89,20 +89,20 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={handlePrevMonth}
-            className="w-9 h-9 rounded-lg bg-[#141417] hover:bg-[#1a1a20] border border-white/[0.08] hover:border-white/[0.16] text-slate-300 hover:text-white transition-colors cursor-pointer flex items-center justify-center shadow-sm"
+            className="w-9 h-9 rounded-md bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong text-text-secondary hover:text-text-primary transition-colors cursor-pointer flex items-center justify-center"
             title="Previous Month"
             aria-label="Previous Month"
           >
             <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
           </button>
 
-          <h2 className="text-base sm:text-lg font-bold text-white px-2 font-sans tracking-tight select-none">
+          <h2 className="text-base sm:text-lg font-bold text-text-primary px-2 font-mono tabular-nums tracking-tight select-none">
             {MONTH_NAMES[currentMonth]} {currentYear}
           </h2>
 
           <button
             onClick={handleNextMonth}
-            className="w-9 h-9 rounded-lg bg-[#141417] hover:bg-[#1a1a20] border border-white/[0.08] hover:border-white/[0.16] text-slate-300 hover:text-white transition-colors cursor-pointer flex items-center justify-center shadow-sm"
+            className="w-9 h-9 rounded-md bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong text-text-secondary hover:text-text-primary transition-colors cursor-pointer flex items-center justify-center"
             title="Next Month"
             aria-label="Next Month"
           >
@@ -111,20 +111,20 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
 
           <button
             onClick={handleGoToday}
-            className="flex items-center gap-1.5 px-3 h-9 rounded-lg bg-[#141417] hover:bg-[#1a1a20] border border-white/[0.08] hover:border-white/[0.16] text-xs font-semibold text-slate-200 hover:text-white transition-colors cursor-pointer ml-1 shadow-sm"
+            className="flex items-center gap-1.5 px-3 h-9 rounded-md bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong text-xs font-semibold text-text-primary transition-colors cursor-pointer ml-1"
             title="Jump to Current Month"
           >
-            <Calendar className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
+            <Calendar className="w-3.5 h-3.5 text-text-secondary" strokeWidth={1.75} />
             <span>Today</span>
           </button>
 
           {selectedDateStr && (
             <button
               onClick={() => onSelectDay(null)}
-              className="flex items-center gap-1.5 text-xs text-blue-400 bg-blue-500/10 border border-blue-500/25 px-2.5 h-9 rounded-lg hover:bg-blue-500/20 transition-colors cursor-pointer ml-1"
+              className="flex items-center gap-1.5 text-xs text-text-secondary bg-bg-elevated border border-border-strong px-2.5 h-9 rounded-md hover:bg-bg-elevated transition-colors cursor-pointer ml-1"
               title="Clear date filter"
             >
-              <span>Selected: <strong>{selectedDateStr}</strong> (Click to reset)</span>
+              <span>Selected: <strong className="font-mono tabular-nums">{selectedDateStr}</strong> (Click to reset)</span>
             </button>
           )}
         </div>
@@ -132,15 +132,15 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
         {/* Right: Timezone Badge + Month Summary Pill */}
         <div className="flex items-center gap-2">
           <div
-            className="flex items-center gap-1.5 bg-[#141417] border border-white/[0.08] rounded-xl px-3 py-2 text-xs font-mono text-slate-400 shadow-sm"
+            className="flex items-center gap-1.5 bg-bg-surface border border-border-subtle rounded-md px-3 py-2 text-xs font-mono text-text-secondary"
             title={`Operational Timezone: ${userTimezone}. Configure in Profile.`}
           >
-            <Clock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-            <span className="text-slate-300 font-semibold">{getTimezoneAbbr(userTimezone)}</span>
+            <Clock className="w-3.5 h-3.5 text-text-secondary shrink-0" />
+            <span className="text-text-secondary font-semibold">{getTimezoneAbbr(userTimezone)}</span>
           </div>
 
-          <div className="flex items-center gap-3 bg-[#141417] border border-white/[0.08] rounded-xl px-4 py-2 shadow-sm">
-            <span className="text-xs text-slate-400 font-sans font-medium">PnL:</span>
+          <div className="flex items-center gap-3 bg-bg-surface border border-border-subtle rounded-lg px-4 py-2">
+            <span className="text-xs text-text-secondary font-sans font-medium">PnL:</span>
             <span
               className={`font-bold font-mono text-xs sm:text-sm tabular-nums ${
                 monthNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
@@ -149,10 +149,10 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
               {monthNetPnl < 0 ? '-' : ''}${Math.abs(monthNetPnl).toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </span>
 
-            <div className="h-3.5 w-px bg-white/[0.1]" />
+            <div className="h-3.5 w-px bg-bg-elevated" />
 
-            <span className="text-xs text-slate-400 font-sans font-medium">Days:</span>
-            <span className="font-bold font-mono text-xs sm:text-sm text-white">
+            <span className="text-xs text-text-secondary font-sans font-medium">Days:</span>
+            <span className="font-bold font-mono tabular-nums text-xs sm:text-sm text-text-primary">
               {tradingDaysCountThisMonth}
             </span>
           </div>
@@ -165,7 +165,7 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
         <div className="lg:col-span-9 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           <div className="min-w-[580px] space-y-2.5">
             {/* Days of week header */}
-            <div className="grid grid-cols-7 gap-2.5 text-center text-xs font-medium text-slate-400 font-sans py-1">
+            <div className="grid grid-cols-7 gap-2.5 text-center text-xs font-medium text-text-secondary font-sans py-1">
               <div>Sun</div>
               <div>Mon</div>
               <div>Tue</div>
@@ -185,7 +185,7 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
                       return (
                         <div
                           key={`empty-${week.weekIndex}-${dIdx}`}
-                          className="rounded-xl bg-[#141418]/40 border border-white/[0.02] min-h-[96px] sm:min-h-[110px]"
+                          className="rounded-lg bg-bg-canvas border border-border-subtle min-h-[96px] sm:min-h-[110px]"
                         />
                       );
                     }
@@ -198,14 +198,14 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
                       <div
                         key={day.dateStr}
                         onClick={() => hasTrades && onSelectDay(isSelected ? null : day.dateStr)}
-                        className={`rounded-xl border p-2.5 sm:p-3 flex flex-col justify-between min-h-[96px] sm:min-h-[110px] transition-all relative ${
+                        className={`rounded-lg border p-2.5 sm:p-3 flex flex-col justify-between min-h-[96px] sm:min-h-[110px] transition-all relative ${
                           hasTrades
-                            ? 'cursor-pointer hover:border-white/[0.18] hover:bg-[#1a1b22]'
+                            ? 'cursor-pointer hover:border-border-strong hover:bg-bg-elevated'
                             : 'cursor-default'
                         } ${
                           isSelected
-                            ? 'ring-1 ring-blue-500 bg-blue-500/10 border-blue-500/40'
-                            : 'bg-[#141418] border-white/[0.05]'
+                            ? 'ring-1 ring-border-strong bg-bg-elevated border-border-strong'
+                            : 'bg-bg-surface border-border-subtle'
                         }`}
                       >
                         {/* Top-Left: Day Number */}
@@ -213,8 +213,8 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
                           <span
                             className={`text-sm sm:text-base font-sans block leading-none ${
                               hasTrades
-                                ? 'text-white font-bold'
-                                : 'text-[#52525b] font-medium'
+                                ? 'text-text-primary font-bold'
+                                : 'text-text-muted font-medium'
                             }`}
                           >
                             {day.dayNumber}
@@ -225,9 +225,9 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
                         {hasTrades ? (
                           <div className="flex flex-col items-end justify-end mt-auto text-right space-y-0.5">
                             {/* Trade count with opposing arrows */}
-                            <div className="flex items-center gap-1 text-slate-300 font-mono text-xs sm:text-[13px] font-medium leading-none">
+                            <div className="flex items-center gap-1 text-text-secondary font-mono text-xs sm:text-[13px] font-medium leading-none">
                               <span>{day.tradeCount}</span>
-                              <span className="text-[12px] text-slate-400">⇆</span>
+                              <span className="text-[12px] text-text-secondary">⇆</span>
                             </div>
 
                             {/* P&L amount */}
@@ -255,7 +255,7 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
         {/* Right Side: Weekly Summary Column */}
         <div className="lg:col-span-3 space-y-2.5">
           {/* Header */}
-          <div className="text-xs sm:text-sm font-medium text-slate-400 font-sans py-1">
+          <div className="text-xs sm:text-sm font-medium text-text-secondary font-sans py-1">
             Weekly Summary
           </div>
 
@@ -264,27 +264,27 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
             {weeks.map((week) => (
               <div
                 key={week.weekIndex}
-                className="bg-[#141418] border border-white/[0.05] rounded-xl p-3.5 sm:p-4 min-h-[96px] sm:min-h-[110px] flex flex-col justify-between"
+                className="bg-bg-surface border border-border-subtle rounded-lg p-3.5 sm:p-4 min-h-[96px] sm:min-h-[110px] flex flex-col justify-between"
               >
                 {/* Top Row: Week Name (Bold White) + Date Range (Muted) */}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs sm:text-sm font-bold text-white font-sans tracking-tight">
+                  <span className="text-xs sm:text-sm font-bold text-text-primary font-sans tracking-tight">
                     {week.weekName}
                   </span>
-                  <span className="text-xs text-slate-400 font-sans">
+                  <span className="text-xs text-text-secondary font-mono tabular-nums">
                     {week.dateRangeLabel}
                   </span>
                 </div>
 
                 {/* Bottom Row: Content (No trades OR PnL & Days) */}
                 {week.totalTrades === 0 ? (
-                  <div className="text-xs text-slate-500 font-sans mt-3">
+                  <div className="text-xs text-text-muted font-sans mt-3">
                     No trades
                   </div>
                 ) : (
                   <div className="flex items-center justify-between mt-3 text-xs">
                     <div className="flex items-center gap-1 font-mono">
-                      <span className="text-slate-400 font-sans font-medium text-xs">PnL:</span>
+                      <span className="text-text-secondary font-sans font-medium text-xs">PnL:</span>
                       <span
                         className={`font-bold font-mono text-xs sm:text-sm tabular-nums ${
                           week.totalNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
@@ -298,8 +298,8 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
                     </div>
 
                     <div className="flex items-center gap-1 font-mono">
-                      <span className="text-slate-400 font-sans font-medium text-xs">Days:</span>
-                      <span className="font-bold font-mono text-xs sm:text-sm text-white">
+                      <span className="text-text-secondary font-sans font-medium text-xs">Days:</span>
+                      <span className="font-bold font-mono tabular-nums text-xs sm:text-sm text-text-primary">
                         {week.tradingDaysCount}
                       </span>
                     </div>
