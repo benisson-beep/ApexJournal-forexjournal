@@ -9,7 +9,6 @@ import {
   CalendarDays,
   Brain,
   User,
-  Settings,
   X,
   Wallet,
   PanelLeft,
@@ -27,12 +26,10 @@ interface SidebarProps {
   onToggleCollapse: () => void;
   isMobileOpen: boolean;
   onCloseMobile: () => void;
-  onOpenNewTrade?: () => void;
   onOpenSyncModal: () => void;
   tradeCount?: number;
   accounts?: TradingAccount[];
   selectedAccountId?: string;
-  onSelectAccount?: (id: string) => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -98,56 +95,60 @@ export const Sidebar: React.FC<SidebarProps> = ({
     .join('')
     .toUpperCase() || 'TR';
 
-  const navItems = [
+  const navGroups = [
     {
-      id: 'OVERVIEW' as DashboardTab,
-      label: 'Dashboard',
-      icon: LayoutDashboard,
-      badge: null,
+      label: 'Workspace',
+      items: [
+        {
+          id: 'OVERVIEW' as DashboardTab,
+          label: 'Dashboard',
+          icon: LayoutDashboard,
+          badge: null,
+        },
+        {
+          id: 'LOG' as DashboardTab,
+          label: 'Trade Journal',
+          icon: ListFilter,
+          badge: tradeCount > 0 ? tradeCount.toString() : null,
+        },
+        {
+          id: 'ACCOUNTS' as DashboardTab,
+          label: 'Accounts',
+          icon: Wallet,
+          badge: accounts.length > 0 ? accounts.length.toString() : null,
+        },
+        {
+          id: 'CALENDAR' as DashboardTab,
+          label: 'P&L Calendar',
+          icon: CalendarDays,
+          badge: null,
+        },
+      ],
     },
     {
-      id: 'ACCOUNTS' as DashboardTab,
-      label: 'Accounts',
-      icon: Wallet,
-      badge: accounts.length > 0 ? accounts.length.toString() : null,
-    },
-    {
-      id: 'LOG' as DashboardTab,
-      label: 'Trade Journal',
-      icon: ListFilter,
-      badge: tradeCount > 0 ? tradeCount.toString() : null,
-    },
-    {
-      id: 'CALENDAR' as DashboardTab,
-      label: 'P&L Calendar',
-      icon: CalendarDays,
-      badge: null,
-    },
-    {
-      id: 'NEWS' as DashboardTab,
-      label: 'Economic Calendar',
-      icon: Newspaper,
-      badge: null,
-    },
-    {
-      id: 'PSYCHOLOGY' as DashboardTab,
-      label: 'Edge & Psychology',
-      icon: Brain,
-      badge: null,
+      label: 'Insights',
+      items: [
+        {
+          id: 'NEWS' as DashboardTab,
+          label: 'Economic Calendar',
+          icon: Newspaper,
+          badge: null,
+        },
+        {
+          id: 'PSYCHOLOGY' as DashboardTab,
+          label: 'Edge & Psychology',
+          icon: Brain,
+          badge: null,
+        },
+      ],
     },
   ];
 
-  const configItems = [
+  const accountItems = [
     {
       id: 'PROFILE' as DashboardTab,
       label: 'Trader Profile',
       icon: User,
-      badge: null,
-    },
-    {
-      id: 'SETTINGS' as DashboardTab,
-      label: 'Settings',
-      icon: Settings,
       badge: null,
     },
   ];
@@ -206,49 +207,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
 
-        {/* Navigation Group 1: Workspace */}
-        <div className="px-3 space-y-1">
-          {!isCollapsed && (
-            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-2 py-1">
-              Workspace
-            </p>
-          )}
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleItemClick(item.id)}
-                title={item.label}
-                className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
-                } ${isCollapsed ? 'justify-center px-0' : ''}`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-blue-400' : 'text-slate-400'}`} strokeWidth={1.5} />
-                {!isCollapsed && (
-                  <span className="flex-1 text-left truncate">{item.label}</span>
-                )}
-                {!isCollapsed && item.badge && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/[0.06] text-slate-400">
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        {navGroups.map((group) => (
+          <div key={group.label} className="px-3 space-y-1 pt-2">
+            {!isCollapsed && (
+              <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-2 py-1">
+                {group.label}
+              </p>
+            )}
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => handleItemClick(item.id)}
+                  title={item.label}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
+                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
+                >
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-blue-400' : 'text-slate-400'}`} strokeWidth={1.5} />
+                  {!isCollapsed && <span className="flex-1 text-left truncate">{item.label}</span>}
+                </button>
+              );
+            })}
+          </div>
+        ))}
 
-        {/* Navigation Group 2: Management */}
         <div className="px-3 space-y-1 pt-2">
           {!isCollapsed && (
             <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-2 py-1">
-              Account & Settings
+              Account
             </p>
           )}
-          {configItems.map((item) => {
+          {accountItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
@@ -263,9 +257,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 } ${isCollapsed ? 'justify-center px-0' : ''}`}
               >
                 <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-blue-400' : 'text-slate-400'}`} strokeWidth={1.5} />
-                {!isCollapsed && (
-                  <span className="flex-1 text-left truncate">{item.label}</span>
-                )}
+                {!isCollapsed && <span className="flex-1 text-left truncate">{item.label}</span>}
               </button>
             );
           })}

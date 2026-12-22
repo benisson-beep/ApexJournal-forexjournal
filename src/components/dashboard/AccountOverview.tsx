@@ -5,11 +5,7 @@ import { Trade, TradingAccount, AccountStats } from '../../types/trade';
 import { KpiMetrics } from './KpiMetrics';
 import { ExecutionStats } from './ExecutionStats';
 import { calculateAccountStats } from '../../lib/forex-math';
-import {
-  calculateMistakeAnalytics,
-  calculateSetupAnalytics,
-  getTradeDateStr,
-} from '../../lib/analytics-math';
+import { getTradeDateStr } from '../../lib/analytics-math';
 import {
   ArrowRight,
   Plus,
@@ -20,15 +16,12 @@ import {
 interface AccountOverviewProps {
   account?: TradingAccount | null;
   accounts: TradingAccount[];
-  onSelectAccount: (id: string) => void;
   stats: AccountStats;
   trades: Trade[];
   initialBalance: number;
   accountLabel: string;
   onViewAllTrades: () => void;
-  onOpenNewTrade: () => void;
   onOpenSyncModal: () => void;
-  onSelectDate: (dateStr: string | null) => void;
   selectedDateStr: string | null;
   onNavigateToAccounts?: () => void;
 }
@@ -45,9 +38,6 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
   selectedDateStr,
   onNavigateToAccounts,
 }) => {
-  const { mistakes, totalMistakeLoss, cleanPnl } = calculateMistakeAnalytics(trades);
-  const setups = calculateSetupAnalytics(trades);
-
   // Recent 4 executed trades
   const recentTrades = [...trades]
     .sort((a, b) => new Date(b.closeTime).getTime() - new Date(a.closeTime).getTime())
@@ -102,103 +92,13 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* 1. Redesigned 5-Card Institutional KPI Metrics (Summation across all accounts) */}
+      {/* Account and period KPIs */}
       <KpiMetrics stats={kpiStats} initialBalance={initialBalance} />
 
-      {/* 2. Institutional Execution Stats (Trading Week, Session Win Rates, Profitability, Most Traded Instruments) */}
+      {/* Execution stats */}
       <ExecutionStats trades={trades} accountLabel={accountLabel} />
 
-      {/* 4. Discipline & Behavioral Edge / Setup Playbook Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Left: Cost of Mistakes */}
-        <div className="bg-[#131317] border border-white/[0.07] rounded-lg p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-heading font-semibold text-slate-100 uppercase tracking-wider">
-              Cost of Mistakes
-            </h3>
-            <span className="text-xs font-mono font-medium text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/20">
-              -${totalMistakeLoss.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-            </span>
-          </div>
-
-          {mistakes.length === 0 ? (
-            <div className="py-6 text-center text-xs text-slate-500 bg-[#18181E]/50 border border-white/[0.04] rounded-md">
-              No emotional mistakes logged. Maintain disciplined risk rules!
-            </div>
-          ) : (
-            <>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Eliminating emotional mistakes would elevate clean P&L to{' '}
-                <strong className="text-emerald-400 font-mono">
-                  +${cleanPnl.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                </strong>.
-              </p>
-
-              <div className="space-y-1.5 pt-1">
-                {mistakes.slice(0, 3).map((m) => (
-                  <div
-                    key={m.name}
-                    className="bg-[#18181E] border border-white/[0.04] p-2.5 rounded-md flex items-center justify-between text-xs"
-                  >
-                    <span className="font-medium text-rose-300">#{m.name}</span>
-                    <div className="flex items-center gap-3 font-mono">
-                      <span className="text-[11px] text-slate-500">{m.tradeCount} trades</span>
-                      <span className="font-medium text-rose-400">
-                        -${m.totalLost.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Right: Setup Playbook Top Edges */}
-        <div className="bg-[#131317] border border-white/[0.07] rounded-lg p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-heading font-semibold text-slate-100 uppercase tracking-wider">
-              Setup Playbook Edge
-            </h3>
-            <span className="text-xs font-mono text-slate-500">
-              {setups.length} Defined Setups
-            </span>
-          </div>
-
-          {setups.length === 0 ? (
-            <div className="py-6 text-center text-xs text-slate-500 bg-[#18181E]/50 border border-white/[0.04] rounded-md">
-              No setup entry models logged yet. Tag your trades to measure edge.
-            </div>
-          ) : (
-            <>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Realized performance by technical entry model.
-              </p>
-
-              <div className="space-y-1.5 pt-1">
-                {setups.slice(0, 3).map((s) => (
-                  <div
-                    key={s.name}
-                    className="bg-[#18181E] border border-white/[0.04] p-2.5 rounded-md flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <span className="font-medium text-slate-200 block">{s.name}</span>
-                      <span className="text-[10px] text-slate-500 font-mono">
-                        {s.winRate}% WR · +{s.avgRMultiple}R avg
-                      </span>
-                    </div>
-                    <span className="text-emerald-400 font-mono font-medium">
-                      +${s.netPnl.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* 5. Recent Executions & Call-to-Action to Full Trade Log */}
+      {/* Recent executions */}
       <div className="bg-[#131317] border border-white/[0.07] rounded-lg overflow-hidden">
         <div className="p-3.5 px-4 border-b border-white/[0.06] flex items-center justify-between bg-[#18181E]">
           <div>

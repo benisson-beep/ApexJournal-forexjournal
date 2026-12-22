@@ -5,7 +5,6 @@ import {
   Menu,
   PanelLeftOpen,
   Upload,
-  Calendar,
   Plus,
 } from 'lucide-react';
 import { DashboardTab } from './Sidebar';
@@ -20,7 +19,6 @@ interface HeaderProps {
   isSidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
   activeTab: DashboardTab;
-  onSelectTab?: (tab: DashboardTab) => void;
   accounts: TradingAccount[];
   selectedAccountId: string;
   onSelectAccount: (id: string) => void;
@@ -111,7 +109,7 @@ export const Header: React.FC<HeaderProps> = ({
           </h1>
         </div>
 
-        {/* Right Side: Date Filter, Import CSV, Month Selector & Log Trade Button */}
+        {/* Right Side: Date Filter, Account Switcher & Primary Actions */}
         <div className="flex items-center gap-2 shrink-0">
           {selectedDateStr && (
             <div className="text-xs text-slate-400 font-mono flex items-center gap-2 mr-1 bg-[#131317] border border-white/[0.06] px-2.5 py-1.5 rounded-md">
@@ -126,14 +124,6 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             </div>
           )}
-
-          <button
-            onClick={onOpenImportModal}
-            className="flex items-center gap-1.5 bg-[#131317] hover:bg-[#18181E] border border-white/[0.06] hover:border-white/[0.12] text-slate-200 text-xs font-medium px-3 py-1.5 rounded-md transition-colors cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
-            <span className="hidden sm:inline">Import CSV</span>
-          </button>
 
           <select
             aria-label="Select dashboard account"
@@ -160,20 +150,25 @@ export const Header: React.FC<HeaderProps> = ({
             ))}
           </select>
 
-          <div className="hidden sm:flex items-center gap-1 bg-[#131317] border border-white/[0.06] text-xs font-mono text-slate-400 px-3 py-1.5 rounded-md">
-            <Calendar className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
-            <span>{new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
-          </div>
+            <div className="flex items-center gap-2 border-l border-white/[0.08] pl-2">
+              <button
+                onClick={onOpenImportModal}
+                className="flex items-center gap-1.5 bg-[#131317] hover:bg-[#18181E] border border-white/[0.06] hover:border-white/[0.12] text-slate-200 text-xs font-medium px-3 py-1.5 rounded-md transition-colors cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
+                <span className="hidden sm:inline">Import CSV</span>
+              </button>
 
-          {onOpenNewTrade && (
-            <button
-              onClick={onOpenNewTrade}
-              className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold text-xs px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer shadow-sm shadow-blue-900/20"
-            >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span>Log Trade</span>
-            </button>
-          )}
+              {onOpenNewTrade && (
+                <button
+                  onClick={onOpenNewTrade}
+                  className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold text-xs px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer shadow-sm shadow-blue-900/20"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>Log Trade</span>
+                </button>
+              )}
+            </div>
         </div>
       </div>
     </header>

@@ -22,7 +22,6 @@ import { getTradeDateStr } from '../../lib/analytics-math';
 import { normalizeAccountStatus } from '../../lib/account-utils';
 import { useUserTimezone } from '../../lib/timezone';
 import { Trade, TradingAccount } from '../../types/trade';
-import { Wallet } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
   fetchAccountsFromSupabase,
@@ -45,7 +44,6 @@ export default function DashboardPage() {
   const [selectedOverviewAccountId, setSelectedOverviewAccountId] = useState<string>('all');
   const [trades, setTrades] = useState<Trade[]>(INITIAL_TRADES);
   const [activeTab, setActiveTab] = useState<DashboardTab>('OVERVIEW');
-  const [calendarAccountId, setCalendarAccountId] = useState<string>('ALL');
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
   const [hydratedUserId, setHydratedUserId] = useState<string | null>(null);
   const [syncWarning, setSyncWarning] = useState<string | null>(null);
@@ -200,12 +198,6 @@ export default function DashboardPage() {
     return trades.filter((t) => t.accountId === selectedAccountId);
   }, [trades, selectedAccountId]);
 
-  // Optionally filter by selected calendar date (synchronized with operational timezone)
-  const displayedTrades = useMemo(() => {
-    if (!selectedDateStr) return accountTrades;
-    return accountTrades.filter((t) => getTradeDateStr(t, userTimezone) === selectedDateStr);
-  }, [accountTrades, selectedDateStr, userTimezone]);
-
   const selectedAccount = useMemo(() => {
     return accounts.find((a) => a.id === selectedAccountId) || accounts[0] || null;
   }, [accounts, selectedAccountId]);
@@ -241,24 +233,21 @@ export default function DashboardPage() {
     return trades.filter((trade) => trade.accountId === overviewAccount.id);
   }, [trades, overviewAccount, activeAccountIds]);
 
+  // Apply the shared account and date selection to each performance view.
+  const displayedTrades = useMemo(() => {
+    if (!selectedDateStr) return overviewTrades;
+    return overviewTrades.filter((trade) => getTradeDateStr(trade, userTimezone) === selectedDateStr);
+  }, [overviewTrades, selectedDateStr, userTimezone]);
+
   const overviewInitialBalance = overviewAccount?.initialBalance ?? activePortfolioInitialBalance;
 
   const overviewStats = useMemo(() => {
     return calculateAccountStats(overviewTrades, overviewInitialBalance);
   }, [overviewTrades, overviewInitialBalance]);
 
-  // Trades for P&L Calendar tab (allows filtering by specific account or all accounts)
-  const calendarTrades = useMemo(() => {
-    if (!calendarAccountId || calendarAccountId === 'ALL') return trades;
-    return trades.filter((t) => t.accountId === calendarAccountId);
-  }, [trades, calendarAccountId]);
+  const calendarTrades = overviewTrades;
 
-  const displayedCalendarTrades = useMemo(() => {
-    if (!selectedDateStr) return calendarTrades;
-    return calendarTrades.filter(
-      (t) => getTradeDateStr(t, userTimezone) === selectedDateStr
-    );
-  }, [calendarTrades, selectedDateStr, userTimezone]);
+  const displayedCalendarTrades = displayedTrades;
 
   const handleEditTrade = (trade: Trade) => {
     setEditingTrade(trade);
@@ -380,6 +369,7 @@ export default function DashboardPage() {
   const handleAddAccount = async (newAccount: TradingAccount) => {
     setAccounts((prev) => [...prev, newAccount]);
     setSelectedAccountId(newAccount.id);
+    setSelectedOverviewAccountId(newAccount.id);
     setActiveTab('OVERVIEW');
 
     try {
@@ -484,6 +474,9 @@ export default function DashboardPage() {
   };
 
   const handleDeleteAccount = async (accountIdToDelete: string) => {
+    if (selectedOverviewAccountId === accountIdToDelete) {
+      setSelectedOverviewAccountId('all');
+    }
     setAccounts((prev) => {
       const remaining = prev.filter((acc) => acc.id !== accountIdToDelete);
       if (selectedAccountId === accountIdToDelete) {
@@ -527,12 +520,10 @@ export default function DashboardPage() {
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
         isMobileOpen={isMobileNavOpen}
         onCloseMobile={() => setIsMobileNavOpen(false)}
-        onOpenNewTrade={() => setIsModalOpen(true)}
         onOpenSyncModal={() => setIsSyncModalOpen(true)}
-        tradeCount={accountTrades.length}
+        tradeCount={overviewTrades.length}
         accounts={accounts}
         selectedAccountId={selectedAccountId}
-        onSelectAccount={setSelectedAccountId}
       />
 
       {/* Main Content Area */}
@@ -543,13 +534,15 @@ export default function DashboardPage() {
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleSidebar={() => setIsSidebarCollapsed((prev) => !prev)}
           activeTab={activeTab}
-          onSelectTab={setActiveTab}
           selectedDateStr={selectedDateStr}
           onClearDateFilter={() => setSelectedDateStr(null)}
           onOpenImportModal={() => setIsImportModalOpen(true)}
           accounts={accounts}
           selectedAccountId={overviewAccount?.id ?? 'all'}
-          onSelectAccount={setSelectedOverviewAccountId}
+          onSelectAccount={(id) => {
+            setSelectedOverviewAccountId(id);
+            if (id !== 'all') setSelectedAccountId(id);
+          }}
           totalTradeCount={trades.filter((trade) => activeAccountIds.has(trade.accountId)).length}
         />
 
@@ -592,15 +585,12 @@ export default function DashboardPage() {
             <AccountOverview
               account={selectedAccount}
               accounts={accounts}
-              onSelectAccount={setSelectedAccountId}
               stats={overviewStats}
               trades={overviewTrades}
               initialBalance={overviewInitialBalance}
-              accountLabel={overviewAccount?.name ?? 'Portfolio Summation (All Accounts)'}
+              accountLabel={overviewAccount?.name ?? 'All Active Accounts'}
               onViewAllTrades={() => setActiveTab('LOG')}
-              onOpenNewTrade={() => setIsModalOpen(true)}
               onOpenSyncModal={() => setIsSyncModalOpen(true)}
-              onSelectDate={setSelectedDateStr}
               selectedDateStr={selectedDateStr}
               onNavigateToAccounts={() => setActiveTab('ACCOUNTS')}
             />
@@ -613,9 +603,13 @@ export default function DashboardPage() {
               selectedAccountId={selectedAccountId}
               onSelectAccount={(id) => {
                 setSelectedAccountId(id);
+                setSelectedOverviewAccountId(id);
               }}
               onNavigateToOverview={(id) => {
-                if (id) setSelectedAccountId(id);
+                if (id) {
+                  setSelectedAccountId(id);
+                  setSelectedOverviewAccountId(id);
+                }
                 setActiveTab('OVERVIEW');
               }}
               onAddAccount={handleAddAccount}
@@ -646,39 +640,6 @@ export default function DashboardPage() {
           {/* View 3: P&L Calendar Heatmap + Filtered Table below */}
           {activeTab === 'CALENDAR' && (
             <div className="space-y-6">
-              {/* Account Selector for P&L Calendar */}
-              <div className="bg-[#131317] border border-white/[0.07] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
-                    <Wallet className="w-4 h-4" strokeWidth={1.5} />
-                  </div>
-                  <div>
-                    <span className="text-xs font-semibold text-slate-200 block font-heading">
-                      Account P&L Calendar
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      Inspect performance for a specific trading account or view consolidated across all accounts
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-400 font-medium">Account:</span>
-                  <select
-                    value={calendarAccountId}
-                    onChange={(e) => setCalendarAccountId(e.target.value)}
-                    className="bg-[#18181E] border border-white/[0.08] hover:border-white/[0.15] text-xs font-medium text-slate-200 rounded-lg px-3 py-1.5 outline-none cursor-pointer transition-colors"
-                  >
-                    <option value="ALL">All Accounts (Consolidated)</option>
-                    {accounts.map((acc) => (
-                      <option key={acc.id} value={acc.id}>
-                        {acc.name} ({acc.broker} - #{acc.accountNumber})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
               <CalendarHeatmap
                 trades={calendarTrades}
                 onSelectDay={setSelectedDateStr}
@@ -713,7 +674,7 @@ export default function DashboardPage() {
 
           {/* View 4: Psychology & Edge Analytics */}
           {activeTab === 'PSYCHOLOGY' && (
-            <PsychologyAnalytics trades={accountTrades} />
+            <PsychologyAnalytics trades={overviewTrades} />
           )}
 
           {/* View 5: Trader Profile & Playbook */}
