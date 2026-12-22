@@ -250,20 +250,20 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="bg-[#18181E] border border-white/[0.08] rounded-lg w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-bg-elevated border border-border-subtle rounded-lg w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Modal Header */}
-        <div className="p-4 px-6 border-b border-white/[0.06] flex items-center justify-between bg-[#131317]">
+        <div className="p-4 px-6 border-b border-border-subtle flex items-center justify-between bg-bg-surface">
           <div>
-            <h3 className="font-semibold text-zinc-100 text-sm tracking-tight font-heading">
+            <h3 className="font-semibold text-text-primary text-sm tracking-tight font-heading">
               {editingTrade ? `Edit Trade Execution (#${editingTrade.ticket})` : 'Log Manual Trade Execution'}
             </h3>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-[11px] text-text-secondary">
               {editingTrade ? 'Modify parameters, price levels, or retrospective notes' : 'Add an executed trade to your journal'}
             </p>
           </div>
           <button
             onClick={handleClose}
-            className="text-zinc-400 hover:text-zinc-200 p-1 rounded-md hover:bg-white/5 cursor-pointer"
+            className="text-text-secondary hover:text-text-primary p-1 rounded-md hover:bg-bg-elevated cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -274,22 +274,22 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
           {/* Target Account Selector */}
           {accounts && accounts.length > 0 ? (
             <div>
-              <label className="block text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+              <label className="block text-[11px] font-medium text-text-secondary uppercase tracking-[0.06em] mb-1.5 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Wallet className="w-3.5 h-3.5 text-blue-400" />
+                  <Wallet className="w-3.5 h-3.5 text-text-secondary" />
                   Target Trading Account
                 </span>
-                <span className="text-[10px] text-zinc-500 lowercase">
+                <span className="text-[10px] text-text-muted lowercase">
                   trade will be logged to this account
                 </span>
               </label>
               <select
                 value={selectedAccId}
                 onChange={(e) => setSelectedAccId(e.target.value)}
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-3 py-2 text-xs font-medium text-zinc-100 outline-none focus:border-blue-500/50 cursor-pointer"
+                className="w-full bg-bg-canvas border border-border-subtle rounded-md px-3 py-2 text-xs font-mono tabular-nums text-text-primary outline-none focus:border-border-strong cursor-pointer"
               >
                 {accounts.map((acc) => (
-                  <option key={acc.id} value={acc.id} className="bg-[#18181E] text-zinc-200">
+                  <option key={acc.id} value={acc.id} className="bg-bg-elevated text-text-primary">
                     {acc.name} ({acc.broker || 'Broker'} · #{acc.accountNumber || acc.id.slice(0, 6)}) — Balance: ${(acc.currentBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </option>
                 ))}
@@ -306,7 +306,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
           {/* Symbol & Direction Toggle */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[11px] font-medium text-text-secondary uppercase tracking-[0.06em] mb-1.5">
                 Instrument
               </label>
               <input
@@ -315,22 +315,22 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 onChange={(e) => setSymbol(e.target.value.toUpperCase())}
                 placeholder="e.g. EURUSD, XAUUSD, NAS100..."
                 required
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-3 py-2 text-xs font-mono font-bold text-zinc-100 uppercase outline-none focus:border-blue-500/50 placeholder:normal-case placeholder:font-sans placeholder:font-normal placeholder:text-zinc-500"
+                className="w-full bg-bg-canvas border border-border-subtle rounded-md px-3 py-2 text-xs font-mono font-bold text-text-primary uppercase outline-none focus:border-border-strong placeholder:normal-case placeholder:font-sans placeholder:font-normal placeholder:text-text-muted"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[11px] font-medium text-text-secondary uppercase tracking-[0.06em] mb-1.5">
                 Direction
               </label>
-              <div className="grid grid-cols-2 gap-1.5 bg-[#0D0D0F] p-1 rounded-md border border-white/[0.08]">
+              <div className="grid grid-cols-2 gap-1.5 bg-bg-canvas p-1 rounded-md border border-border-subtle">
                 <button
                   type="button"
                   onClick={() => setDirection('BUY')}
-                  className={`py-1 text-xs font-semibold rounded transition-colors cursor-pointer ${
+                  className={`py-1 text-xs font-semibold rounded-md border transition-colors cursor-pointer ${
                     direction === 'BUY'
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-pnl-profit/10 text-pnl-profit border-pnl-profit/25 font-bold'
+                      : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   BUY / LONG
@@ -338,10 +338,10 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setDirection('SELL')}
-                  className={`py-1 text-xs font-semibold rounded transition-colors cursor-pointer ${
+                  className={`py-1 text-xs font-semibold rounded-md border transition-colors cursor-pointer ${
                     direction === 'SELL'
-                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-pnl-loss/10 text-pnl-loss border-pnl-loss/25 font-bold'
+                      : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   SELL / SHORT
@@ -353,7 +353,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
           {/* Lots, Date, Time & Session */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[11px] font-medium text-text-secondary uppercase tracking-[0.06em] mb-1.5">
                 Volume (Lots)
               </label>
               <input
@@ -364,46 +364,46 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 onChange={(e) => setLotSize(e.target.value)}
                 placeholder="e.g. 1.0"
                 required
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-3 py-2 text-xs font-mono tabular-nums text-zinc-200 outline-none focus:border-blue-500/50 placeholder:text-zinc-500"
+                className="w-full bg-bg-canvas border border-border-subtle rounded-md px-3 py-2 text-xs font-mono tabular-nums text-text-primary outline-none focus:border-border-strong placeholder:text-text-muted"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+              <label className="block text-[11px] font-medium text-text-secondary uppercase tracking-[0.06em] mb-1.5 flex items-center justify-between">
                 <span>Date</span>
-                <span className="text-[10px] text-blue-400 font-mono font-normal">({tzAbbr})</span>
+                <span className="text-[10px] text-text-secondary font-mono font-normal">({tzAbbr})</span>
               </label>
               <input
                 type="date"
                 required
                 value={executionDate}
                 onChange={(e) => setExecutionDate(e.target.value)}
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-2.5 py-2 text-xs font-mono text-zinc-200 outline-none focus:border-blue-500/50 cursor-pointer"
+                className="w-full bg-bg-canvas border border-border-subtle rounded-md px-2.5 py-2 text-xs font-mono text-text-primary outline-none focus:border-border-strong cursor-pointer"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+              <label className="block text-[11px] font-medium text-text-secondary uppercase tracking-[0.06em] mb-1.5 flex items-center justify-between">
                 <span>Time</span>
-                <span className="text-[10px] text-blue-400 font-mono font-normal">({tzAbbr})</span>
+                <span className="text-[10px] text-text-secondary font-mono font-normal">({tzAbbr})</span>
               </label>
               <input
                 type="time"
                 required
                 value={executionTime}
                 onChange={(e) => setExecutionTime(e.target.value)}
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-2.5 py-2 text-xs font-mono text-zinc-200 outline-none focus:border-blue-500/50 cursor-pointer"
+                className="w-full bg-bg-canvas border border-border-subtle rounded-md px-2.5 py-2 text-xs font-mono text-text-primary outline-none focus:border-border-strong cursor-pointer"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[11px] font-medium text-text-secondary uppercase tracking-[0.06em] mb-1.5">
                 Session
               </label>
               <select
                 value={session}
                 onChange={(e) => setSession(e.target.value as SessionType)}
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-2.5 py-2 text-xs text-zinc-200 outline-none focus:border-blue-500/50 cursor-pointer"
+                className="w-full bg-bg-canvas border border-border-subtle rounded-md px-2.5 py-2 text-xs text-text-primary outline-none focus:border-border-strong cursor-pointer"
               >
                 <option value="London">London</option>
                 <option value="New York">New York</option>
@@ -416,7 +416,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
           {/* Price Entries: Open, Close, Stop Loss, Take Profit */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
-              <label className="block text-[10px] font-medium text-zinc-400 uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-medium text-text-muted uppercase tracking-[0.06em] mb-1">
                 Open Price
               </label>
               <input
@@ -426,12 +426,12 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 onChange={(e) => setOpenPrice(e.target.value)}
                 placeholder="e.g. 1.08420"
                 required
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-zinc-200 outline-none focus:border-blue-500/50 placeholder:text-zinc-500"
+                className="w-full bg-bg-canvas border border-border-subtle rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-text-primary outline-none focus:border-border-strong placeholder:text-text-muted"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-medium text-zinc-400 uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-medium text-text-muted uppercase tracking-[0.06em] mb-1">
                 Close Price
               </label>
               <input
@@ -441,12 +441,12 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 onChange={(e) => setClosePrice(e.target.value)}
                 placeholder="e.g. 1.08940"
                 required
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-zinc-200 outline-none focus:border-blue-500/50 placeholder:text-zinc-500"
+                className="w-full bg-bg-canvas border border-border-subtle rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-text-primary outline-none focus:border-border-strong placeholder:text-text-muted"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-medium text-rose-400/90 uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-medium text-text-muted uppercase tracking-[0.06em] mb-1">
                 Stop Loss
               </label>
               <input
@@ -455,12 +455,12 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 value={stopLoss}
                 onChange={(e) => setStopLoss(e.target.value)}
                 placeholder="Optional"
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-zinc-200 outline-none focus:border-rose-500/50 placeholder:text-zinc-500"
+                className="w-full bg-bg-canvas border border-border-subtle rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-text-primary outline-none focus:border-border-strong placeholder:text-text-muted"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-medium text-emerald-400/90 uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-medium text-text-muted uppercase tracking-[0.06em] mb-1">
                 Take Profit
               </label>
               <input
@@ -469,32 +469,32 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 value={takeProfit}
                 onChange={(e) => setTakeProfit(e.target.value)}
                 placeholder="Optional"
-                className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-zinc-200 outline-none focus:border-emerald-500/50 placeholder:text-zinc-500"
+                className="w-full bg-bg-canvas border border-border-subtle rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-text-primary outline-none focus:border-border-strong placeholder:text-text-muted"
               />
             </div>
           </div>
 
           {/* Live Calculated Stats Strip */}
-          <div className="bg-[#131317] border border-white/[0.06] p-3 rounded-md flex items-center justify-around text-xs font-mono tabular-nums">
+          <div className="bg-bg-surface border border-border-subtle p-3 rounded-lg flex items-center justify-around text-xs font-mono tabular-nums">
             <div>
-              <span className="text-[10px] text-zinc-400 block font-sans uppercase">Pips</span>
+              <span className="text-[11px] text-text-muted block font-sans uppercase tracking-[0.06em]">Pips</span>
               <span className={`font-semibold ${pips >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                 {pips !== 0 ? (pips >= 0 ? `+${pips}` : pips) : '—'}
               </span>
             </div>
-            <div className="h-6 w-px bg-white/[0.08]" />
+            <div className="h-6 w-px bg-bg-elevated" />
             <div>
-              <span className="text-[10px] text-zinc-400 block font-sans uppercase">Realized R:R</span>
-              <span className="font-semibold text-zinc-200">
+              <span className="text-[11px] text-text-muted block font-sans uppercase tracking-[0.06em]">Realized R:R</span>
+              <span className="font-semibold text-text-primary">
                 {rMultiple !== undefined ? `${rMultiple > 0 ? '+' : ''}${rMultiple}R` : '—'}
               </span>
             </div>
-            <div className="h-6 w-px bg-white/[0.08]" />
+            <div className="h-6 w-px bg-bg-elevated" />
             <div>
               <div className="flex items-center gap-1.5 mb-0.5 justify-end">
-                <span className="text-[10px] text-zinc-400 block font-sans uppercase">Net P&L ($)</span>
+                <span className="text-[11px] text-text-muted block font-sans uppercase tracking-[0.06em]">Net P&L ($)</span>
                 {netPnl !== '' && (
-                  <span className="text-[9px] font-sans text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1 py-0.2 rounded font-medium">
+                  <span className="text-[9px] font-sans text-text-secondary bg-bg-elevated border border-border-subtle px-1 py-0.5 rounded-md font-medium">
                     Auto-calc
                   </span>
                 )}
@@ -506,7 +506,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 onChange={(e) => setNetPnl(e.target.value)}
                 placeholder="0.00"
                 required
-                className={`w-28 bg-transparent font-semibold text-xs border-b border-white/20 outline-none text-right tabular-nums focus:border-blue-400 ${
+                className={`w-28 bg-transparent font-semibold text-xs border-b border-border-subtle outline-none text-right tabular-nums focus:border-border-strong ${
                   numNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
                 }`}
               />
@@ -516,10 +516,10 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
           {/* Tags Selector (Setups & Psychology Mistakes) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="block text-[11px] font-medium text-zinc-400 uppercase tracking-wider">
+              <label className="block text-[11px] font-medium text-text-secondary uppercase tracking-[0.06em]">
                 Setup & Psychology Tags
               </label>
-              <span className="text-[10px] text-zinc-500 font-mono">Click to toggle</span>
+              <span className="text-[10px] text-text-muted font-mono">Click to toggle</span>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -534,8 +534,8 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       isSelected
                         ? tag.type === 'MISTAKE'
                           ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30 font-medium'
-                          : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium'
-                        : 'bg-[#0D0D0F] text-zinc-400 border border-white/[0.08] hover:border-white/25 hover:text-zinc-200'
+                          : 'bg-bg-elevated text-text-primary border border-border-strong font-medium'
+                        : 'bg-bg-canvas text-text-secondary border border-border-subtle hover:border-border-strong hover:text-text-primary'
                     }`}
                   >
                     {isSelected && <Check className="w-3 h-3 text-emerald-400" />}
@@ -559,14 +559,14 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                     }
                   }}
                   placeholder="Add custom tag (e.g. Fair Value Gap, Revenge Entry)..."
-                  className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-blue-500/50 placeholder:text-zinc-500"
+                  className="w-full bg-bg-canvas border border-border-subtle rounded-md px-3 py-1.5 text-xs text-text-primary outline-none focus:border-border-strong placeholder:text-text-muted"
                 />
               </div>
 
               <select
                 value={newTagType}
                 onChange={(e) => setNewTagType(e.target.value as 'SETUP' | 'MISTAKE' | 'CUSTOM')}
-                className="bg-[#0D0D0F] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs text-zinc-300 outline-none cursor-pointer"
+                className="bg-bg-canvas border border-border-subtle rounded-md px-2.5 py-1.5 text-xs text-text-secondary outline-none cursor-pointer"
               >
                 <option value="SETUP">Setup</option>
                 <option value="MISTAKE">Mistake</option>
@@ -576,7 +576,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
               <button
                 type="button"
                 onClick={() => handleAddCustomTag()}
-                className="flex items-center gap-1 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 text-xs font-medium px-3 py-1.5 rounded-md transition-colors cursor-pointer shrink-0"
+                className="flex items-center gap-1 bg-bg-elevated hover:bg-bg-elevated border border-border-subtle text-text-primary text-xs font-medium px-3 py-1.5 rounded-md transition-colors cursor-pointer shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>Add Tag</span>
@@ -586,7 +586,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
 
           {/* Notes */}
           <div>
-            <label className="block text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-1.5">
+            <label className="block text-[11px] font-medium text-text-secondary uppercase tracking-[0.06em] mb-1.5">
               Execution Notes / Trade Retrospective
             </label>
             <textarea
@@ -594,26 +594,26 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Why did you take this entry? Did you follow your trading rules?"
-              className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md p-2.5 text-xs text-zinc-200 outline-none focus:border-blue-500/50 resize-none placeholder-zinc-500"
+              className="w-full bg-bg-canvas border border-border-subtle rounded-md p-2.5 text-xs text-text-primary outline-none focus:border-border-strong resize-none placeholder:text-text-muted"
             />
           </div>
 
           {/* Modal Footer Actions */}
-          <div className="pt-3 flex items-center justify-end gap-3 border-t border-white/[0.06]">
+          <div className="pt-3 flex items-center justify-end gap-3 border-t border-border-subtle">
             <button
               type="button"
               onClick={handleClose}
-              className="px-4 py-2 text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04] rounded-md transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-bg-elevated rounded-md transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!accountId && !editingTrade}
-              className={`px-5 py-2 text-xs font-medium rounded-md transition-colors ${
+              className={`px-5 py-2 text-xs font-medium rounded-md transition-opacity ${
                 !accountId && !editingTrade
-                  ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed border border-white/[0.04]'
-                  : 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white cursor-pointer'
+                  ? 'bg-zinc-800 text-text-muted cursor-not-allowed border border-border-subtle'
+                  : 'bg-accent hover:opacity-90 active:opacity-80 text-accent-foreground cursor-pointer'
               }`}
             >
               {editingTrade ? 'Update Trade' : 'Save to Journal'}

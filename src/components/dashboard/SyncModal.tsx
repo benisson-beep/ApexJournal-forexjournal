@@ -325,18 +325,18 @@ export const SyncModal: React.FC<SyncModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-[#18181E] border border-white/[0.08] rounded-lg w-full max-w-2xl overflow-hidden">
+      <div className="bg-bg-elevated border border-border-subtle rounded-lg w-full max-w-2xl overflow-hidden">
         {/* Modal Header */}
-        <div className="p-4 px-6 border-b border-white/[0.06] flex items-center justify-between bg-[#131317]">
+        <div className="p-4 px-6 border-b border-border-subtle flex items-center justify-between bg-bg-surface">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-md bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+            <div className="w-7 h-7 rounded-md bg-bg-elevated border border-border-subtle flex items-center justify-center text-text-secondary">
               <Zap className="w-4 h-4" strokeWidth={1.5} />
             </div>
             <div>
-              <h3 className="font-semibold text-zinc-100 text-sm tracking-tight font-heading">
+              <h3 className="font-semibold text-text-primary text-sm tracking-tight font-heading">
                 MetaTrader 4 / 5 Real-Time Auto-Sync
               </h3>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-[11px] text-text-secondary">
                 {selectedAccount
                   ? `${selectedAccount.name}${selectedAccount.accountNumber ? ` (#${selectedAccount.accountNumber})` : ''}`
                   : 'Stream trades directly from your MT4/MT5 desktop terminal'}
@@ -345,7 +345,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
           </div>
           <button
             onClick={handleClose}
-            className="text-zinc-400 hover:text-zinc-200 p-1.5 rounded-md hover:bg-white/5 cursor-pointer"
+            className="text-text-secondary hover:text-text-primary p-1.5 rounded-md hover:bg-bg-elevated cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -357,7 +357,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
             <div
               role="tablist"
               aria-label="Synchronization method"
-              className="flex border-b border-white/[0.08]"
+              className="flex border-b border-border-subtle"
             >
               <button
                 type="button"
@@ -366,8 +366,8 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                 onClick={() => setActiveSyncTab('desktop')}
                 className={`px-4 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
                   activeSyncTab === 'desktop'
-                    ? 'text-blue-300 border-blue-400'
-                    : 'text-zinc-400 border-transparent hover:text-zinc-200'
+                    ? 'text-text-primary border-border-strong'
+                    : 'text-text-secondary border-transparent hover:text-text-primary'
                 }`}
               >
                 Desktop EA
@@ -379,8 +379,8 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                 onClick={() => setActiveSyncTab('cloud')}
                 className={`px-4 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
                   activeSyncTab === 'cloud'
-                    ? 'text-blue-300 border-blue-400'
-                    : 'text-zinc-400 border-transparent hover:text-zinc-200'
+                    ? 'text-text-primary border-border-strong'
+                    : 'text-text-secondary border-transparent hover:text-text-primary'
                 }`}
               >
                 Cloud Sync (Mobile)
@@ -391,11 +391,11 @@ export const SyncModal: React.FC<SyncModalProps> = ({
           {(!metaApiEnabled || activeSyncTab === 'desktop') && (
             <>
           {!selectedAccount ? (
-            <div className="bg-[#131317] border border-amber-500/25 rounded-md p-4 flex items-start gap-3 text-xs text-amber-200">
+            <div className="bg-bg-surface border border-amber-500/25 rounded-md p-4 flex items-start gap-3 text-xs text-amber-200">
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">No Trading Account Selected</p>
-                <p className="text-zinc-400 mt-1">
+                <p className="text-text-secondary mt-1">
                   Create or select a trading account in the Accounts tab to view its sync API key and test the webhook pipeline.
                 </p>
               </div>
@@ -403,15 +403,15 @@ export const SyncModal: React.FC<SyncModalProps> = ({
           ) : (
             <>
               {/* Credentials Card */}
-              <div className="bg-[#131317] border border-white/[0.06] rounded-md p-4 space-y-3.5">
+              <div className="bg-bg-surface border border-border-subtle rounded-lg p-4 space-y-3.5">
                 {/* Auto-Sync Status Toggle */}
                 {onToggleSync && (
-                  <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
+                  <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
                     <div>
-                      <span className="text-xs font-medium text-zinc-200 block">
+                      <span className="text-xs font-medium text-text-primary block">
                         Webhook Ingestion Status
                       </span>
-                      <span className="text-[11px] text-zinc-400">
+                      <span className="text-[11px] text-text-secondary">
                         {isSyncEnabled
                           ? 'Active — incoming MT4/MT5 trades are persisted to this account'
                           : 'Disabled — enable to allow webhook ingestion for this account'}
@@ -424,7 +424,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                       className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer disabled:opacity-50 ${
                         isSyncEnabled
                           ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
-                          : 'bg-white/[0.05] text-zinc-300 border-white/[0.1] hover:bg-white/[0.1]'
+                          : 'bg-bg-elevated text-text-secondary border-border-subtle hover:bg-bg-elevated'
                       }`}
                     >
                       {isTogglingSync ? 'Updating...' : isSyncEnabled ? 'Enabled' : 'Enable Sync'}
@@ -434,7 +434,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
 
                 {/* Per-Account Secret API Key */}
                 <div>
-                  <label className="block text-[10px] font-medium text-zinc-400 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-medium text-text-muted uppercase tracking-[0.06em] mb-1">
                     Account Secret API Key
                   </label>
                   <div className="flex items-center gap-2">
@@ -443,18 +443,18 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                       readOnly
                       value={apiKey}
                       placeholder="No sync key generated yet — click Rotate Key"
-                      className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs font-mono text-zinc-300 placeholder:text-zinc-500 outline-none"
+                      className="w-full bg-bg-canvas border border-border-subtle rounded-md px-3 py-1.5 text-xs font-mono text-text-secondary placeholder:text-text-muted outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => copyToClipboard(apiKey, 'key')}
                       disabled={!apiKey}
-                      className="bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 p-2 rounded-md text-xs transition-colors flex items-center gap-1 shrink-0 font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="bg-bg-elevated hover:bg-bg-elevated border border-border-subtle text-text-primary p-2 rounded-md text-xs transition-colors flex items-center gap-1 shrink-0 font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       {copiedField === 'key' ? (
                         <Check className="w-3.5 h-3.5 text-emerald-400" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5 text-zinc-400" />
+                        <Copy className="w-3.5 h-3.5 text-text-secondary" />
                       )}
                       <span>{copiedField === 'key' ? 'Copied' : 'Copy'}</span>
                     </button>
@@ -467,7 +467,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                           setRotateStatus(null);
                         }}
                         disabled={isRotating || !user?.id}
-                        className="bg-white/[0.05] hover:bg-amber-500/15 border border-white/[0.08] hover:border-amber-500/30 text-zinc-200 hover:text-amber-300 p-2 rounded-md text-xs transition-colors flex items-center gap-1 shrink-0 font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="bg-bg-elevated hover:bg-amber-500/15 border border-border-subtle hover:border-amber-500/30 text-text-primary hover:text-amber-300 p-2 rounded-md text-xs transition-colors flex items-center gap-1 shrink-0 font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         title="Generate a new API key and invalidate the current key"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${isRotating ? 'animate-spin' : ''}`} />
@@ -487,7 +487,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                           type="button"
                           onClick={() => setConfirmRotate(false)}
                           disabled={isRotating}
-                          className="bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-300 px-2.5 py-2 rounded-md text-xs transition-colors cursor-pointer"
+                          className="bg-bg-elevated hover:bg-bg-elevated border border-border-subtle text-text-secondary px-2.5 py-2 rounded-md text-xs transition-colors cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -514,7 +514,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
 
                 {/* Account Identifier (for EA InpAccountId) */}
                 <div>
-                  <label className="block text-[10px] font-medium text-zinc-400 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-medium text-text-muted uppercase tracking-[0.06em] mb-1">
                     Account ID (EA InpAccountId)
                   </label>
                   <div className="flex items-center gap-2">
@@ -522,18 +522,18 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                       type="text"
                       readOnly
                       value={accountId}
-                      className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs font-mono text-zinc-300 outline-none"
+                      className="w-full bg-bg-canvas border border-border-subtle rounded-md px-3 py-1.5 text-xs font-mono text-text-secondary outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => copyToClipboard(accountId, 'accountId')}
                       disabled={!accountId}
-                      className="bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 p-2 rounded-md text-xs transition-colors flex items-center gap-1 shrink-0 font-medium cursor-pointer disabled:opacity-40"
+                      className="bg-bg-elevated hover:bg-bg-elevated border border-border-subtle text-text-primary p-2 rounded-md text-xs transition-colors flex items-center gap-1 shrink-0 font-medium cursor-pointer disabled:opacity-40"
                     >
                       {copiedField === 'accountId' ? (
                         <Check className="w-3.5 h-3.5 text-emerald-400" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5 text-zinc-400" />
+                        <Copy className="w-3.5 h-3.5 text-text-secondary" />
                       )}
                       <span>{copiedField === 'accountId' ? 'Copied' : 'Copy'}</span>
                     </button>
@@ -542,7 +542,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
 
                 {/* Webhook Endpoint URL */}
                 <div>
-                  <label className="block text-[10px] font-medium text-zinc-400 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-medium text-text-muted uppercase tracking-[0.06em] mb-1">
                     Webhook Endpoint URL
                   </label>
                   <div className="flex items-center gap-2">
@@ -550,17 +550,17 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                       type="text"
                       readOnly
                       value={webhookUrl}
-                      className="w-full bg-[#0D0D0F] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs font-mono text-zinc-300 outline-none"
+                      className="w-full bg-bg-canvas border border-border-subtle rounded-md px-3 py-1.5 text-xs font-mono text-text-secondary outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => copyToClipboard(webhookUrl, 'url')}
-                      className="bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 p-2 rounded-md text-xs transition-colors flex items-center gap-1 shrink-0 font-medium cursor-pointer"
+                      className="bg-bg-elevated hover:bg-bg-elevated border border-border-subtle text-text-primary p-2 rounded-md text-xs transition-colors flex items-center gap-1 shrink-0 font-medium cursor-pointer"
                     >
                       {copiedField === 'url' ? (
                         <Check className="w-3.5 h-3.5 text-emerald-400" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5 text-zinc-400" />
+                        <Copy className="w-3.5 h-3.5 text-text-secondary" />
                       )}
                       <span>{copiedField === 'url' ? 'Copied' : 'Copy'}</span>
                     </button>
@@ -572,76 +572,76 @@ export const SyncModal: React.FC<SyncModalProps> = ({
 
           {/* Download EA Files */}
           <div>
-            <label className="block text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">
+            <label className="block text-[11px] font-medium text-text-secondary uppercase tracking-[0.06em] mb-2">
               Download Sync Expert Advisors (EAs)
             </label>
             <div className="grid grid-cols-2 gap-3">
               <a
                 href="/downloads/ApexJournalSync.mq5"
                 download="ApexJournalSync.mq5"
-                className="flex items-center justify-between p-3 rounded-md bg-[#131317] border border-white/[0.07] hover:border-white/[0.15] transition-colors group cursor-pointer"
+                className="flex items-center justify-between p-3 rounded-md bg-bg-surface border border-border-subtle hover:border-border-subtle transition-colors group cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold text-xs">
+                  <div className="w-7 h-7 rounded bg-bg-elevated text-text-secondary flex items-center justify-center font-bold text-xs">
                     5
                   </div>
                   <div>
-                    <span className="text-xs font-medium text-zinc-200 block group-hover:text-white transition-colors">
+                    <span className="text-xs font-medium text-text-primary block group-hover:text-text-primary transition-colors">
                       MetaTrader 5 EA
                     </span>
-                    <span className="text-[10px] text-zinc-500 font-mono">ApexJournalSync.mq5</span>
+                    <span className="text-[10px] text-text-muted font-mono">ApexJournalSync.mq5</span>
                   </div>
                 </div>
-                <Download className="w-4 h-4 text-zinc-400 group-hover:text-zinc-200 transition-colors" strokeWidth={1.5} />
+                <Download className="w-4 h-4 text-text-secondary group-hover:text-text-primary transition-colors" strokeWidth={1.5} />
               </a>
 
               <a
                 href="/downloads/ApexJournalSync.mq4"
                 download="ApexJournalSync.mq4"
-                className="flex items-center justify-between p-3 rounded-md bg-[#131317] border border-white/[0.07] hover:border-white/[0.15] transition-colors group cursor-pointer"
+                className="flex items-center justify-between p-3 rounded-md bg-bg-surface border border-border-subtle hover:border-border-subtle transition-colors group cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold text-xs">
+                  <div className="w-7 h-7 rounded bg-bg-elevated text-text-secondary flex items-center justify-center font-bold text-xs">
                     4
                   </div>
                   <div>
-                    <span className="text-xs font-medium text-zinc-200 block group-hover:text-white transition-colors">
+                    <span className="text-xs font-medium text-text-primary block group-hover:text-text-primary transition-colors">
                       MetaTrader 4 EA
                     </span>
-                    <span className="text-[10px] text-zinc-500 font-mono">ApexJournalSync.mq4</span>
+                    <span className="text-[10px] text-text-muted font-mono">ApexJournalSync.mq4</span>
                   </div>
                 </div>
-                <Download className="w-4 h-4 text-zinc-400 group-hover:text-zinc-200 transition-colors" strokeWidth={1.5} />
+                <Download className="w-4 h-4 text-text-secondary group-hover:text-text-primary transition-colors" strokeWidth={1.5} />
               </a>
             </div>
           </div>
 
           {/* Step-by-Step Instructions */}
           <div className="space-y-2">
-            <span className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider block font-heading">
+            <span className="text-[11px] font-medium text-text-secondary uppercase tracking-[0.06em] block font-heading">
               Terminal Setup Guide
             </span>
-            <div className="text-xs text-zinc-300 space-y-2 bg-[#0D0D0F]/60 border border-white/[0.06] rounded-md p-3.5 leading-relaxed font-sans">
+            <div className="text-xs text-text-secondary space-y-2 bg-bg-canvas/60 border border-border-subtle rounded-md p-3.5 leading-relaxed font-sans">
               <p className="flex items-start gap-2">
-                <strong className="text-zinc-400 font-mono">1.</strong>
+                <strong className="text-text-secondary font-mono">1.</strong>
                 <span>Open MT4/MT5 → <strong>File</strong> → <strong>Open Data Folder</strong> → drop the EA inside <code>MQL5/Experts</code> (or <code>MQL4/Experts</code>).</span>
               </p>
               <p className="flex items-start gap-2">
-                <strong className="text-zinc-400 font-mono">2.</strong>
-                <span>In MT4/MT5: Go to <strong>Tools → Options → Expert Advisors</strong>. Check <strong>&quot;Allow WebRequest for listed URL&quot;</strong> and add: <code className="text-zinc-300 bg-white/[0.05] px-1.5 py-0.5 rounded font-mono">{webhookUrl}</code></span>
+                <strong className="text-text-secondary font-mono">2.</strong>
+                <span>In MT4/MT5: Go to <strong>Tools → Options → Expert Advisors</strong>. Check <strong>&quot;Allow WebRequest for listed URL&quot;</strong> and add: <code className="text-text-secondary bg-bg-elevated px-1.5 py-0.5 rounded font-mono">{webhookUrl}</code></span>
               </p>
               <p className="flex items-start gap-2">
-                <strong className="text-zinc-400 font-mono">3.</strong>
+                <strong className="text-text-secondary font-mono">3.</strong>
                 <span>Drag the EA onto any chart, paste your <strong>API Key</strong> and <strong>Account ID</strong> in the Inputs tab, and click OK. Any closed trade will stream live into your journal!</span>
               </p>
             </div>
           </div>
 
           {/* Webhook Connection Test Section */}
-          <div className="pt-2 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="pt-2 border-t border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span className="text-xs font-semibold text-zinc-200 block">Verify Webhook Endpoint</span>
-              <span className="text-[11px] text-zinc-400">
+              <span className="text-xs font-semibold text-text-primary block">Verify Webhook Endpoint</span>
+              <span className="text-[11px] text-text-secondary">
                 {!selectedAccount
                   ? 'Select an account to test webhook ingestion'
                   : !apiKey
@@ -656,9 +656,9 @@ export const SyncModal: React.FC<SyncModalProps> = ({
               type="button"
               onClick={handleSimulateTrade}
               disabled={isSimulating || !selectedAccount || !apiKey || !isSyncEnabled}
-              className="flex items-center justify-center gap-2 bg-[#1b202c] hover:bg-[#222838] border border-white/10 hover:border-white/20 text-slate-200 px-3.5 py-2 rounded-md text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+              className="flex items-center justify-center gap-2 bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong text-text-primary px-3.5 py-2 rounded-md text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
             >
-              <Play className="w-3.5 h-3.5 fill-current text-blue-400" strokeWidth={1.5} />
+              <Play className="w-3.5 h-3.5 fill-current text-text-secondary" strokeWidth={1.5} />
               <span>{isSimulating ? 'Syncing...' : 'Send Test Payload'}</span>
             </button>
           </div>
@@ -680,45 +680,45 @@ export const SyncModal: React.FC<SyncModalProps> = ({
           {metaApiEnabled && activeSyncTab === 'cloud' && (
             <div className="space-y-4">
               {!selectedAccount ? (
-                <div className="bg-[#131317] border border-amber-500/25 rounded-md p-4 flex items-start gap-3 text-xs text-amber-200">
+                <div className="bg-bg-surface border border-amber-500/25 rounded-md p-4 flex items-start gap-3 text-xs text-amber-200">
                   <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold">No Trading Account Selected</p>
-                    <p className="text-zinc-400 mt-1">
+                    <p className="text-text-secondary mt-1">
                       Select a trading account before connecting a cloud terminal.
                     </p>
                   </div>
                 </div>
               ) : isMetaApiConnected ? (
-                <div className="bg-[#131317] border border-white/[0.06] rounded-md p-4 space-y-4">
+                <div className="bg-bg-surface border border-border-subtle rounded-md p-4 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <Cloud className="w-4 h-4 text-blue-300" />
-                      <span className="text-sm font-medium text-zinc-100">
+                      <Cloud className="w-4 h-4 text-text-secondary" />
+                      <span className="text-sm font-medium text-text-primary">
                         MetaApi Cloud is connected
                       </span>
                     </div>
                     <span
-                      className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold tracking-wide ${stateBadgeClass}`}
+                      className={`rounded-md border px-2.5 py-1 text-[10px] font-semibold tracking-[0.06em] ${stateBadgeClass}`}
                     >
                       {metaApiState}
                     </span>
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-md bg-[#0D0D0F] border border-white/[0.06] p-3">
-                      <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
+                    <div className="rounded-md bg-bg-canvas border border-border-subtle p-3">
+                      <span className="block text-[11px] uppercase tracking-[0.06em] text-text-muted">
                         Last Synced
                       </span>
-                      <span className="mt-1 block text-xs text-zinc-200">
+                      <span className="mt-1 block text-xs text-text-secondary font-mono tabular-nums">
                         {lastSyncedLabel}
                       </span>
                     </div>
-                    <div className="rounded-md bg-[#0D0D0F] border border-white/[0.06] p-3">
-                      <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
+                    <div className="rounded-md bg-bg-canvas border border-border-subtle p-3">
+                      <span className="block text-[11px] uppercase tracking-[0.06em] text-text-muted">
                         Platform
                       </span>
-                      <span className="mt-1 block text-xs text-zinc-200">
+                      <span className="mt-1 block text-xs text-text-secondary">
                         {selectedAccount.platform || 'MetaTrader'}
                       </span>
                     </div>
@@ -735,7 +735,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                       type="button"
                       onClick={handleCloudSync}
                       disabled={isCloudBusy}
-                      className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-md bg-accent px-3.5 py-2 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${isCloudBusy ? 'animate-spin' : ''}`} />
                       {isCloudBusy ? 'Syncing...' : 'Sync Now'}
@@ -754,11 +754,11 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                 <form
                   key={selectedAccount?.id}
                   onSubmit={handleCloudConnect}
-                  className="space-y-4 rounded-md border border-white/[0.06] bg-[#131317] p-4"
+                  className="space-y-4 rounded-lg border border-border-subtle bg-bg-surface p-4"
                 >
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="space-y-1.5 text-xs text-zinc-300">
-                      <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+                    <label className="space-y-1.5 text-xs text-text-secondary">
+                      <span className="block text-[11px] font-medium uppercase tracking-[0.06em] text-text-muted">
                         Platform
                       </span>
                       <select
@@ -766,15 +766,15 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                         onChange={(event) =>
                           setCloudPlatform(event.target.value as 'mt5' | 'mt4')
                         }
-                        className="w-full rounded-md border border-white/[0.08] bg-[#0D0D0F] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-blue-500/50"
+                        className="w-full rounded-md border border-border-subtle bg-bg-canvas px-3 py-2 text-xs font-mono tabular-nums text-text-primary outline-none focus:border-border-strong"
                       >
                         <option value="mt5">MT5</option>
                         <option value="mt4">MT4</option>
                       </select>
                     </label>
 
-                    <label className="space-y-1.5 text-xs text-zinc-300">
-                      <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+                    <label className="space-y-1.5 text-xs text-text-secondary">
+                      <span className="block text-[11px] font-medium uppercase tracking-[0.06em] text-text-muted">
                         Account Number / Login
                       </span>
                       <input
@@ -783,12 +783,12 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                         autoComplete="username"
                         required
                         defaultValue={selectedAccount.accountNumber}
-                        className="w-full rounded-md border border-white/[0.08] bg-[#0D0D0F] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-blue-500/50"
+                        className="w-full rounded-md border border-border-subtle bg-bg-canvas px-3 py-2 text-xs font-mono tabular-nums text-text-primary outline-none focus:border-border-strong"
                       />
                     </label>
 
-                    <label className="space-y-1.5 text-xs text-zinc-300">
-                      <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+                    <label className="space-y-1.5 text-xs text-text-secondary">
+                      <span className="block text-[11px] font-medium uppercase tracking-[0.06em] text-text-muted">
                         Broker Server
                       </span>
                       <input
@@ -797,15 +797,15 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                         required
                         placeholder="Exness-MT5Real"
                         defaultValue={selectedAccount.server}
-                        className="w-full rounded-md border border-white/[0.08] bg-[#0D0D0F] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-blue-500/50"
+                        className="w-full rounded-md border border-border-subtle bg-bg-canvas px-3 py-2 text-xs font-mono tabular-nums text-text-primary outline-none focus:border-border-strong"
                       />
-                      <span className="block text-[10px] text-zinc-500">
+                      <span className="block text-[10px] text-text-muted">
                         For example: Exness-MT5Real or ICMarketsSC-Demo
                       </span>
                     </label>
 
-                    <label className="space-y-1.5 text-xs text-zinc-300">
-                      <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+                    <label className="space-y-1.5 text-xs text-text-secondary">
+                      <span className="block text-[11px] font-medium uppercase tracking-[0.06em] text-text-muted">
                         Lookback Days
                       </span>
                       <input
@@ -815,12 +815,12 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                         required
                         value={cloudLookbackDays}
                         onChange={(event) => setCloudLookbackDays(event.target.value)}
-                        className="w-full rounded-md border border-white/[0.08] bg-[#0D0D0F] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-blue-500/50"
+                        className="w-full rounded-md border border-border-subtle bg-bg-canvas px-3 py-2 text-xs font-mono tabular-nums text-text-primary outline-none focus:border-border-strong"
                       />
                     </label>
 
-                    <label className="space-y-1.5 text-xs text-zinc-300 sm:col-span-2">
-                      <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+                    <label className="space-y-1.5 text-xs text-text-secondary sm:col-span-2">
+                      <span className="block text-[11px] font-medium uppercase tracking-[0.06em] text-text-muted">
                         Investor (Read-Only) Password
                       </span>
                       <input
@@ -828,7 +828,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                         name="password"
                         autoComplete="new-password"
                         required
-                        className="w-full rounded-md border border-white/[0.08] bg-[#0D0D0F] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-blue-500/50"
+                        className="w-full rounded-md border border-border-subtle bg-bg-canvas px-3 py-2 text-xs text-text-primary outline-none focus:border-border-strong"
                       />
                       <span className="block text-[11px] text-emerald-300/90">
                         Never stored by ApexJournal — sent securely over HTTPS directly to MetaApi.
@@ -839,7 +839,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
                   <button
                     type="submit"
                     disabled={isCloudBusy}
-                    className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-md bg-accent px-3.5 py-2 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Cloud className={`h-3.5 w-3.5 ${isCloudBusy ? 'animate-pulse' : ''}`} />
                     {isCloudBusy ? 'Provisioning & syncing cloud terminal… this can take 30–60s' : 'Connect Cloud Terminal'}
@@ -848,7 +848,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
               )}
 
               {isCloudBusy && !isMetaApiConnected && (
-                <p className="text-xs text-blue-300">
+                <p className="text-xs text-text-secondary">
                   Provisioning &amp; syncing cloud terminal… this can take 30–60s.
                 </p>
               )}
