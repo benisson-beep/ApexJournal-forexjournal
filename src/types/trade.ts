@@ -37,7 +37,14 @@ export interface Trade {
 }
 
 export type AccountCategory = 'PROP_CHALLENGE' | 'PROP_FUNDED' | 'LIVE_BROKER' | 'DEMO';
-export type AccountStatus = 'ACTIVE' | 'PASSED' | 'BREACHED' | 'ARCHIVED';
+export type AccountStage =
+  | 'evaluation_1'
+  | 'evaluation_2'
+  | 'funded'
+  | 'personal'
+  | 'demo';
+export type AccountStatus = 'active' | 'passed' | 'breached' | 'archived';
+export type LegacyAccountStatus = 'ACTIVE' | 'PASSED' | 'BREACHED' | 'ARCHIVED';
 export type SyncProvider = 'manual' | 'ea' | 'metaapi';
 export type MetaApiDeployState = 'UNDEPLOYED' | 'DEPLOYING' | 'DEPLOYED' | 'SYNCING' | 'ERROR';
 
@@ -61,7 +68,9 @@ export interface TradingAccount {
   syncError?: string;
   accountType?: AccountCategory;
   phase?: string;
-  status?: AccountStatus;
+  firm?: string;
+  stage?: AccountStage;
+  status?: AccountStatus | LegacyAccountStatus;
   platform?: string;
   environment?: string;
   accountSize?: number;

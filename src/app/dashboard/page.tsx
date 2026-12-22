@@ -19,6 +19,7 @@ import { ImportStatementModal } from '../../components/dashboard/ImportStatement
 import { INITIAL_ACCOUNTS, INITIAL_TRADES } from '../../lib/sample-data';
 import { calculateAccountStats } from '../../lib/forex-math';
 import { getTradeDateStr } from '../../lib/analytics-math';
+import { normalizeAccountStatus } from '../../lib/account-utils';
 import { useUserTimezone } from '../../lib/timezone';
 import { Trade, TradingAccount } from '../../types/trade';
 import { Wallet } from 'lucide-react';
@@ -214,14 +215,21 @@ export default function DashboardPage() {
     return calculateAccountStats(accountTrades, selectedAccount?.initialBalance || 0);
   }, [accountTrades, selectedAccount]);
 
-  // Aggregate Portfolio Stats (Summation across ALL accounts in the journal)
-  const portfolioInitialBalance = useMemo(() => {
-    return accounts.reduce((acc, curr) => acc + (curr.initialBalance || 0), 0);
-  }, [accounts]);
-
-  const portfolioStats = useMemo(() => {
-    return calculateAccountStats(trades, portfolioInitialBalance);
-  }, [trades, portfolioInitialBalance]);
+  const activeAccounts = useMemo(
+    () => accounts.filter((account) => {
+      const status = normalizeAccountStatus(account.status);
+      return status === 'active' || status === 'passed';
+    }),
+    [accounts]
+  );
+  const activeAccountIds = useMemo(
+    () => new Set(activeAccounts.map((account) => account.id)),
+    [activeAccounts]
+  );
+  const activePortfolioInitialBalance = useMemo(
+    () => activeAccounts.reduce((sum, account) => sum + (account.initialBalance || 0), 0),
+    [activeAccounts]
+  );
 
   const overviewAccount = useMemo(
     () => accounts.find((account) => account.id === selectedOverviewAccountId) || null,
@@ -229,16 +237,15 @@ export default function DashboardPage() {
   );
 
   const overviewTrades = useMemo(() => {
-    if (!overviewAccount) return trades;
+    if (!overviewAccount) return trades.filter((trade) => activeAccountIds.has(trade.accountId));
     return trades.filter((trade) => trade.accountId === overviewAccount.id);
-  }, [trades, overviewAccount]);
+  }, [trades, overviewAccount, activeAccountIds]);
 
-  const overviewInitialBalance = overviewAccount?.initialBalance ?? portfolioInitialBalance;
+  const overviewInitialBalance = overviewAccount?.initialBalance ?? activePortfolioInitialBalance;
 
   const overviewStats = useMemo(() => {
-    if (!overviewAccount) return portfolioStats;
     return calculateAccountStats(overviewTrades, overviewInitialBalance);
-  }, [overviewAccount, overviewTrades, overviewInitialBalance, portfolioStats]);
+  }, [overviewTrades, overviewInitialBalance]);
 
   // Trades for P&L Calendar tab (allows filtering by specific account or all accounts)
   const calendarTrades = useMemo(() => {
@@ -543,7 +550,7 @@ export default function DashboardPage() {
           accounts={accounts}
           selectedAccountId={overviewAccount?.id ?? 'all'}
           onSelectAccount={setSelectedOverviewAccountId}
-          totalTradeCount={trades.length}
+          totalTradeCount={trades.filter((trade) => activeAccountIds.has(trade.accountId)).length}
         />
 
         {/* Main Dashboard Workspace */}

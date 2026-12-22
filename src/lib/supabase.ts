@@ -6,6 +6,11 @@ import {
   TradeTag,
   TradingAccount,
 } from '../types/trade';
+import {
+  getAccountStage,
+  normalizeAccountStage,
+  normalizeAccountStatus,
+} from './account-utils';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseKey =
@@ -58,7 +63,10 @@ export const toDbAccount = (account: TradingAccount, userId?: string) => {
     sync_error: account.syncError ?? null,
     account_type: account.accountType || 'PROP_CHALLENGE',
     phase: account.phase || 'Phase 1',
-    status: account.status || 'ACTIVE',
+    firm: account.firm || account.broker || 'Other',
+    stage: getAccountStage(account),
+    account_size: account.accountSize ?? account.initialBalance ?? 0,
+    status: normalizeAccountStatus(account.status).toUpperCase(),
   };
   if (account.syncApiKey) {
     data.sync_api_key = account.syncApiKey;
@@ -101,7 +109,14 @@ export const mapRowToAccount = (row: DbRow): TradingAccount => ({
     'PROP_CHALLENGE'
   ),
   phase: stringFromDb(row.phase, 'Phase 1'),
-  status: enumFromDb(row.status, ['ACTIVE', 'PASSED', 'BREACHED', 'ARCHIVED'] as const, 'ACTIVE'),
+  firm: stringFromDb(row.firm, stringFromDb(row.broker, 'Other')),
+  stage: normalizeAccountStage(
+    stringFromDb(row.stage),
+    enumFromDb(row.account_type, ['PROP_CHALLENGE', 'PROP_FUNDED', 'LIVE_BROKER', 'DEMO'] as const, 'PROP_CHALLENGE'),
+    stringFromDb(row.phase, 'Phase 1')
+  ),
+  accountSize: Number(row.account_size) || Number(row.initial_balance) || 0,
+  status: normalizeAccountStatus(stringFromDb(row.status)),
 });
 
 export const fromDbAccount = mapRowToAccount;

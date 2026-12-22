@@ -10,6 +10,10 @@ import {
 } from 'lucide-react';
 import { DashboardTab } from './Sidebar';
 import { TradingAccount } from '../../types/trade';
+import {
+  getAccountStage,
+  normalizeAccountStatus,
+} from '../../lib/account-utils';
 
 interface HeaderProps {
   onOpenMobileMenu?: () => void;
@@ -52,6 +56,30 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenImportModal,
   onOpenNewTrade,
 }) => {
+  const activeAccounts = accounts.filter((account) => {
+    const status = normalizeAccountStatus(account.status);
+    return status === 'active' || status === 'passed';
+  });
+  const fundedAccounts = activeAccounts.filter((account) => getAccountStage(account) === 'funded');
+  const evaluationAccounts = activeAccounts.filter((account) => {
+    const stage = getAccountStage(account);
+    return stage === 'evaluation_1' || stage === 'evaluation_2';
+  });
+  const otherAccounts = activeAccounts.filter((account) => {
+    const stage = getAccountStage(account);
+    return stage === 'personal' || stage === 'demo';
+  });
+  const archivedAccounts = accounts.filter((account) => {
+    const status = normalizeAccountStatus(account.status);
+    return status === 'archived' || status === 'breached';
+  });
+  const accountGroups: { label: string; accounts: TradingAccount[] }[] = [
+    { label: 'Funded', accounts: fundedAccounts },
+    { label: 'Evaluations', accounts: evaluationAccounts },
+    { label: 'Other', accounts: otherAccounts },
+    { label: 'Archived / Breached', accounts: archivedAccounts },
+  ];
+
   return (
     <header className="bg-black/95 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-6 py-2.5 border-b border-white/[0.08]">
       <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-3 min-w-0">
@@ -113,18 +141,23 @@ export const Header: React.FC<HeaderProps> = ({
             onChange={(event) => onSelectAccount(event.target.value)}
             className="max-w-[180px] sm:max-w-[240px] bg-[#131317] hover:bg-[#18181E] border border-white/[0.06] hover:border-white/[0.12] text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-md transition-colors cursor-pointer"
           >
-            <option value="all">All Accounts ({totalTradeCount} trades)</option>
-            {accounts.map((account) => {
-              const balance = account.initialBalance.toLocaleString('en-US', {
-                maximumFractionDigits: 2,
-              });
-              const platform = account.platform || account.broker;
-              return (
-                <option key={account.id} value={account.id}>
-                  {account.name} · {account.currency} {balance} · {platform}
-                </option>
-              );
-            })}
+            <option value="all">All Active Accounts ({totalTradeCount} trades)</option>
+            {accountGroups.map(({ label, accounts: groupedAccounts }) => (
+              groupedAccounts.length > 0 && (
+                <optgroup key={label} label={label}>
+                  {groupedAccounts.map((account) => {
+                    const balance = (account.accountSize ?? account.initialBalance).toLocaleString('en-US', {
+                      maximumFractionDigits: 2,
+                    });
+                    return (
+                      <option key={account.id} value={account.id}>
+                        {account.name} · {account.firm || account.broker} · {account.currency} {balance}
+                      </option>
+                    );
+                  })}
+                </optgroup>
+              )
+            ))}
           </select>
 
           <div className="hidden sm:flex items-center gap-1 bg-[#131317] border border-white/[0.06] text-xs font-mono text-slate-400 px-3 py-1.5 rounded-md">

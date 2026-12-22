@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { TradingAccount, Trade, AccountCategory, AccountStatus } from '../../types/trade';
+import { TradingAccount, Trade, AccountStage, AccountStatus } from '../../types/trade';
 import { EquityCurve } from './EquityCurve';
 import { CalendarHeatmap } from './CalendarHeatmap';
 import { TradingPerformanceSummary } from './TradingPerformanceSummary';
@@ -35,6 +35,14 @@ import {
   Cloud,
 } from 'lucide-react';
 import { isMetaApiEnabled } from '../../lib/supabase';
+import {
+  getAccountFirm,
+  getAccountStage,
+  getAccountStageLabel,
+  getLegacyAccountCategory,
+  getLegacyAccountPhase,
+  normalizeAccountStatus,
+} from '../../lib/account-utils';
 
 const createUniqueId = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -97,8 +105,9 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
 }) => {
   const metaApiEnabled = isMetaApiEnabled();
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [accountFilter, setAccountFilter] = useState<'ALL' | 'ACTIVE' | 'FUNDED' | 'EVALUATIONS' | 'ARCHIVED'>('ALL');
+  const [showInactiveAccounts, setShowInactiveAccounts] = useState(false);
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
-  const [stateFilter, setStateFilter] = useState<string>('ALL');
   const [phaseFilter, setPhaseFilter] = useState<string>('ALL');
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
 
@@ -121,10 +130,10 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
   // Form State
   const [formName, setFormName] = useState('');
   const [formBroker, setFormBroker] = useState('');
+  const [formFirm, setFormFirm] = useState('');
   const [formAccountNumber, setFormAccountNumber] = useState('');
-  const [formCategory, setFormCategory] = useState<AccountCategory>('PROP_CHALLENGE');
-  const [formPhase, setFormPhase] = useState('Phase 1');
-  const [formStatus, setFormStatus] = useState<AccountStatus>('ACTIVE');
+  const [formStage, setFormStage] = useState<AccountStage>('evaluation_1');
+  const [formStatus, setFormStatus] = useState<AccountStatus>('active');
   const [formPlatform, setFormPlatform] = useState('MT5');
   const [formEnvironment, setFormEnvironment] = useState('Live');
   const [formCurrency, setFormCurrency] = useState('USD');
@@ -135,10 +144,10 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
     setEditingAccount(null);
     setFormName('');
     setFormBroker('');
+    setFormFirm('');
     setFormAccountNumber('');
-    setFormCategory('PROP_CHALLENGE');
-    setFormPhase('Phase 1');
-    setFormStatus('ACTIVE');
+    setFormStage('evaluation_1');
+    setFormStatus('active');
     setFormPlatform('MT5');
     setFormEnvironment('Live');
     setFormCurrency('USD');
@@ -151,10 +160,10 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
     setEditingAccount(acc);
     setFormName(acc.name);
     setFormBroker(acc.broker);
+    setFormFirm(getAccountFirm(acc));
     setFormAccountNumber(acc.accountNumber);
-    setFormCategory(acc.accountType || 'PROP_CHALLENGE');
-    setFormPhase(acc.phase || 'Phase 1');
-    setFormStatus(acc.status || 'ACTIVE');
+    setFormStage(getAccountStage(acc));
+    setFormStatus(normalizeAccountStatus(acc.status));
     setFormPlatform(acc.platform || 'MT5');
     setFormEnvironment(acc.environment || acc.server || 'Live');
     setFormCurrency(acc.currency || 'USD');
@@ -175,18 +184,20 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
         ...editingAccount,
         name: formName.trim() || 'Main Trading Account',
         broker: formBroker.trim() || 'FundingPips',
+        firm: formFirm.trim() || 'Other',
         accountNumber: formAccountNumber.trim() || '—',
-        accountType: formCategory,
-        phase: formPhase,
+        accountType: getLegacyAccountCategory(formStage),
+        phase: getLegacyAccountPhase(formStage),
+        stage: formStage,
         status: formStatus,
         platform: formPlatform,
         environment: formEnvironment,
         server: formEnvironment,
         currency: formCurrency,
         initialBalance: initBal,
-        accountSize: accSize,
+        accountSize: accSize || initBal,
         currentBalance: Number((initBal + pnl).toFixed(2)),
-        isLive: formEnvironment === 'Live' || formCategory === 'LIVE_BROKER' || formCategory === 'PROP_FUNDED',
+        isLive: formEnvironment === 'Live' || formStage === 'personal' || formStage === 'funded',
       };
       onUpdateAccount?.(updated);
       if (inspectingAccount?.id === updated.id) {
@@ -197,18 +208,20 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
         id: createUniqueId('acc'),
         name: formName.trim() || 'Main Trading Account',
         broker: formBroker.trim() || 'FundingPips',
+        firm: formFirm.trim() || 'Other',
         accountNumber: formAccountNumber.trim() || createAccountNumber(),
-        accountType: formCategory,
-        phase: formPhase,
+        accountType: getLegacyAccountCategory(formStage),
+        phase: getLegacyAccountPhase(formStage),
+        stage: formStage,
         status: formStatus,
         platform: formPlatform,
         environment: formEnvironment,
         server: formEnvironment,
         currency: formCurrency,
         initialBalance: initBal,
-        accountSize: accSize,
+        accountSize: accSize || initBal,
         currentBalance: initBal,
-        isLive: formEnvironment === 'Live' || formCategory === 'LIVE_BROKER' || formCategory === 'PROP_FUNDED',
+        isLive: formEnvironment === 'Live' || formStage === 'personal' || formStage === 'funded',
         syncEnabled: false,
       };
       onAddAccount?.(newAcc);
@@ -319,36 +332,53 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
   };
 
   // Filter accounts
-  const filteredAccounts = accounts.filter((acc) => {
-    if (typeFilter !== 'ALL' && acc.accountType !== typeFilter) return false;
-    if (stateFilter !== 'ALL' && (acc.status || 'ACTIVE') !== stateFilter) return false;
-    if (phaseFilter !== 'ALL' && acc.phase !== phaseFilter) return false;
-    return true;
+  const filteredAccounts = accounts
+    .filter((acc) => {
+      const status = normalizeAccountStatus(acc.status);
+      const stage = getAccountStage(acc);
+      if (accountFilter === 'ACTIVE' && status !== 'active') return false;
+      if (accountFilter === 'FUNDED' && stage !== 'funded') return false;
+      if (accountFilter === 'EVALUATIONS' && stage !== 'evaluation_1' && stage !== 'evaluation_2') return false;
+      if (accountFilter === 'ARCHIVED' && status !== 'archived' && status !== 'breached') return false;
+      if (typeFilter !== 'ALL' && acc.accountType !== typeFilter) return false;
+      if (phaseFilter !== 'ALL' && acc.phase !== phaseFilter) return false;
+      return true;
+    })
+    .sort((a, b) => getAccountFirm(a).localeCompare(getAccountFirm(b)));
+
+  const inactiveAccounts = filteredAccounts.filter((account) => {
+    const status = normalizeAccountStatus(account.status);
+    return status === 'archived' || status === 'breached';
+  });
+  const displayedAccounts = filteredAccounts.filter((account) => {
+    const status = normalizeAccountStatus(account.status);
+    return showInactiveAccounts || accountFilter === 'ARCHIVED' || (status !== 'archived' && status !== 'breached');
   });
 
   const getAccountIcon = (acc: TradingAccount) => {
-    if (acc.phase === 'Phase 2') {
+    const stage = getAccountStage(acc);
+    if (stage === 'evaluation_2') {
       return (
         <div className="w-10 h-10 rounded-lg bg-teal-500/10 border border-teal-500/20 text-teal-400 flex items-center justify-center shrink-0">
           <Target className="w-4 h-4" strokeWidth={1.5} />
         </div>
       );
     }
-    if (acc.phase === 'Phase 1' || acc.accountType === 'PROP_CHALLENGE') {
+    if (stage === 'evaluation_1') {
       return (
         <div className="w-10 h-10 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
           <GraduationCap className="w-4 h-4" strokeWidth={1.5} />
         </div>
       );
     }
-    if (acc.phase === 'Master / Funded' || acc.phase === 'Master' || acc.accountType === 'PROP_FUNDED') {
+    if (stage === 'funded') {
       return (
         <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
           <Crown className="w-4 h-4" strokeWidth={1.5} />
         </div>
       );
     }
-    if (acc.accountType === 'LIVE_BROKER') {
+    if (stage === 'personal') {
       return (
         <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
           <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
@@ -362,31 +392,31 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
     );
   };
 
-  const getStatusBadge = (acc: TradingAccount, pnlPct: number) => {
-    const status = acc.status || (pnlPct >= 10 ? 'PASSED' : pnlPct <= -10 ? 'BREACHED' : 'ACTIVE');
+  const getStatusBadge = (acc: TradingAccount) => {
+    const status = normalizeAccountStatus(acc.status);
 
-    if (status === 'PASSED') {
+    if (status === 'passed') {
       return (
         <span className="px-3 py-0.5 rounded-full text-xs font-mono font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
           Passed
         </span>
       );
     }
-    if (status === 'BREACHED') {
+    if (status === 'breached') {
       return (
         <span className="px-3 py-0.5 rounded-full text-xs font-mono font-medium bg-rose-500/10 text-rose-400 border border-rose-500/25">
           Not Passed
         </span>
       );
     }
-    if (status === 'ARCHIVED') {
+    if (status === 'archived') {
       return (
         <span className="px-3 py-0.5 rounded-full text-xs font-mono font-medium bg-slate-500/10 text-slate-400 border border-slate-500/25">
           Archived
         </span>
       );
     }
-    if (acc.phase === 'Master / Funded' || acc.phase === 'Master' || acc.accountType === 'PROP_FUNDED') {
+    if (getAccountStage(acc) === 'funded') {
       return (
         <span className="px-3 py-0.5 rounded-full text-xs font-mono font-medium bg-amber-500/10 text-amber-400 border border-amber-500/25">
           Funded
@@ -434,20 +464,59 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
               />
             </div>
 
-            {/* BROKER / PROP FIRM & ACCOUNT ID */}
+            {/* FIRM & BROKER */}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5 font-heading">
-                  Broker / Prop Firm
+                  Firm
                 </label>
                 <input
                   type="text"
-                  required
-                  placeholder="FundingPips"
+                  list="account-firm-options"
+                  placeholder="Equity Edge, Funding Pips, Personal..."
+                  value={formFirm}
+                  onChange={(e) => setFormFirm(e.target.value)}
+                  className="w-full bg-[#131317] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition-colors"
+                />
+                <datalist id="account-firm-options">
+                  <option value="Equity Edge" />
+                  <option value="Funding Pips" />
+                  <option value="Personal" />
+                  <option value="Other" />
+                </datalist>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5 font-heading">
+                  Broker / Platform
+                </label>
+                <input
+                  type="text"
+                  placeholder="Broker name"
                   value={formBroker}
                   onChange={(e) => setFormBroker(e.target.value)}
                   className="w-full bg-[#131317] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition-colors"
                 />
+              </div>
+            </div>
+
+            {/* ACCOUNT STAGE & ID */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5 font-heading">
+                  Stage
+                </label>
+                <select
+                  value={formStage}
+                  onChange={(e) => setFormStage(e.target.value as AccountStage)}
+                  className="w-full bg-[#131317] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white focus:outline-none cursor-pointer transition-colors"
+                >
+                  <option value="evaluation_1">Evaluation · Phase 1</option>
+                  <option value="evaluation_2">Evaluation · Phase 2</option>
+                  <option value="funded">Funded</option>
+                  <option value="personal">Personal</option>
+                  <option value="demo">Demo</option>
+                </select>
               </div>
 
               <div>
@@ -464,43 +533,6 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
               </div>
             </div>
 
-            {/* ACCOUNT CATEGORY & PHASE / STAGE */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5 font-heading">
-                  Account Category
-                </label>
-                <select
-                  value={formCategory}
-                  onChange={(e) => setFormCategory(e.target.value as AccountCategory)}
-                  className="w-full bg-[#131317] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white focus:outline-none cursor-pointer transition-colors"
-                >
-                  <option value="PROP_CHALLENGE">Prop Evaluation</option>
-                  <option value="PROP_FUNDED">Prop Funded</option>
-                  <option value="LIVE_BROKER">Live Broker</option>
-                  <option value="DEMO">Demo / Paper</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5 font-heading">
-                  Phase / Stage
-                </label>
-                <select
-                  value={formPhase}
-                  onChange={(e) => setFormPhase(e.target.value)}
-                  className="w-full bg-[#131317] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white focus:outline-none cursor-pointer transition-colors"
-                >
-                  <option value="Phase 1">Phase 1</option>
-                  <option value="Phase 2">Phase 2</option>
-                  <option value="Phase 3">Phase 3</option>
-                  <option value="Master / Funded">Master / Funded</option>
-                  <option value="Live">Live</option>
-                  <option value="Demo">Demo</option>
-                </select>
-              </div>
-            </div>
-
             {/* ACCOUNT STATUS & PLATFORM */}
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -512,10 +544,10 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                   onChange={(e) => setFormStatus(e.target.value as AccountStatus)}
                   className="w-full bg-[#131317] border border-white/[0.08] focus:border-blue-500/50 rounded-lg px-3 py-2 text-xs text-white focus:outline-none cursor-pointer transition-colors"
                 >
-                  <option value="ACTIVE">Active</option>
-                  <option value="PASSED">Passed</option>
-                  <option value="BREACHED">Breached</option>
-                  <option value="ARCHIVED">Archived</option>
+                  <option value="active">Active</option>
+                  <option value="passed">Passed</option>
+                  <option value="breached">Breached</option>
+                  <option value="archived">Archived</option>
                 </select>
               </div>
 
@@ -586,7 +618,6 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                 <input
                   type="number"
                   step="any"
-                  required
                   placeholder="50,000"
                   value={formInitialBalance}
                   onChange={(e) => {
@@ -645,11 +676,6 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
 
   // Full-Screen Dedicated Account Analysis View
   if (currentInspectingAccount && inspectingStats) {
-    const accountPnl = currentInspectingAccount.currentBalance - currentInspectingAccount.initialBalance;
-    const pnlPct = currentInspectingAccount.initialBalance > 0
-      ? (accountPnl / currentInspectingAccount.initialBalance) * 100
-      : 0;
-
     return (
       <div className="space-y-6 animate-in fade-in duration-150">
         {/* Top Header & Navigation Bar */}
@@ -683,9 +709,9 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                     {currentInspectingAccount.broker}
                   </span>
                   <span className="text-[10px] text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded font-medium">
-                    {currentInspectingAccount.phase || currentInspectingAccount.accountType}
+                    {getAccountStageLabel(getAccountStage(currentInspectingAccount))}
                   </span>
-                  {getStatusBadge(currentInspectingAccount, pnlPct)}
+                  {getStatusBadge(currentInspectingAccount)}
                 </div>
                 <p className="text-xs text-slate-400 mt-0.5 font-mono truncate">
                   {currentInspectingAccount.platform} · {currentInspectingAccount.environment || 'Live'} · {currentInspectingAccount.currency} · {inspectingTrades.length} Trades Executed
@@ -1012,6 +1038,30 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
       {/* 2. Filter Bar & View Mode Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-white/[0.06] bg-[#131317] p-1">
+            {([
+              ['ALL', 'All'],
+              ['ACTIVE', 'Active'],
+              ['FUNDED', 'Funded'],
+              ['EVALUATIONS', 'Evaluations'],
+              ['ARCHIVED', 'Archived'],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setAccountFilter(value)}
+                aria-pressed={accountFilter === value}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  accountFilter === value
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-400 hover:bg-white/[0.05] hover:text-slate-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           {/* Type Filter */}
           <div className="relative">
             <select
@@ -1024,22 +1074,6 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
               <option value="PROP_FUNDED">Funded / Master</option>
               <option value="LIVE_BROKER">Live Broker</option>
               <option value="DEMO">Demo</option>
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
-          </div>
-
-          {/* State Filter */}
-          <div className="relative">
-            <select
-              value={stateFilter}
-              onChange={(e) => setStateFilter(e.target.value)}
-              className="appearance-none bg-[#131317] border border-white/[0.08] hover:border-white/[0.14] text-xs font-medium text-slate-300 rounded-lg pl-3 pr-8 py-2 cursor-pointer outline-none transition-colors"
-            >
-              <option value="ALL">All States</option>
-              <option value="ACTIVE">Active</option>
-              <option value="PASSED">Passed</option>
-              <option value="BREACHED">Not Passed</option>
-              <option value="ARCHIVED">Archived</option>
             </select>
             <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
           </div>
@@ -1137,16 +1171,33 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
       ) : viewMode === 'list' ? (
         /* List View (Inspired by reference screenshot) */
         <div className="space-y-2.5">
-          {filteredAccounts.map((acc) => {
+          {inactiveAccounts.length > 0 && accountFilter !== 'ARCHIVED' && (
+            <button
+              type="button"
+              onClick={() => setShowInactiveAccounts((visible) => !visible)}
+              className="w-full rounded-lg border border-white/[0.06] bg-[#131317] px-3 py-2 text-left text-xs text-slate-400 hover:text-slate-200"
+            >
+              {showInactiveAccounts ? 'Hide' : 'Show'} {inactiveAccounts.length} archived / breached accounts
+            </button>
+          )}
+          {displayedAccounts.map((acc, index) => {
             const isSelected = acc.id === selectedAccountId;
             const accountPnl = acc.currentBalance - acc.initialBalance;
             const pnlPct = acc.initialBalance > 0 ? (accountPnl / acc.initialBalance) * 100 : 0;
             const accountTrades = trades.filter((t) => t.accountId === acc.id);
             const isMenuOpen = activeMenuId === acc.id;
+            const firm = getAccountFirm(acc);
+            const isFirstInFirm = index === 0 || getAccountFirm(displayedAccounts[index - 1]) !== firm;
 
             return (
+              <React.Fragment key={acc.id}>
+              {isFirstInFirm && (
+                <div className="pt-3 first:pt-0">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">{firm}</h3>
+                  <p className="mt-0.5 text-[10px] text-slate-500">{displayedAccounts.filter((item) => getAccountFirm(item) === firm).length} accounts</p>
+                </div>
+              )}
               <div
-                key={acc.id}
                 onClick={() => handleAccountClick(acc.id)}
                 className={`group bg-[#18181E] hover:bg-[#1e1e26] border rounded-xl p-3.5 sm:p-4 transition-all flex items-center justify-between gap-4 cursor-pointer relative ${
                   isSelected ? 'border-blue-500/50 bg-blue-600/[0.03]' : 'border-white/[0.06] hover:border-white/[0.12]'
@@ -1162,7 +1213,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                         #{acc.accountNumber || acc.id.slice(-6)}
                       </span>
                       <span className="text-xs text-slate-400 font-medium">
-                        {acc.phase || acc.name}
+                        {getAccountStageLabel(getAccountStage(acc))}
                       </span>
                       <span className="text-[10px] text-slate-400 bg-white/[0.04] border border-white/[0.06] px-1.5 py-0.2 rounded font-mono">
                         {acc.broker}
@@ -1212,7 +1263,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
 
                 {/* Right: Status Pill & Dropdown Action */}
                 <div className="flex items-center gap-2.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                  {getStatusBadge(acc, pnlPct)}
+                  {getStatusBadge(acc)}
 
                   <button
                     onClick={() => handleAccountClick(acc.id)}
@@ -1282,21 +1333,39 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                   </div>
                 </div>
               </div>
+              </React.Fragment>
             );
           })}
         </div>
       ) : (
         /* Grid Card View (Detailed with equity sparklines) */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredAccounts.map((acc) => {
+          {inactiveAccounts.length > 0 && accountFilter !== 'ARCHIVED' && (
+            <button
+              type="button"
+              onClick={() => setShowInactiveAccounts((visible) => !visible)}
+              className="col-span-full w-full rounded-lg border border-white/[0.06] bg-[#131317] px-3 py-2 text-left text-xs text-slate-400 hover:text-slate-200"
+            >
+              {showInactiveAccounts ? 'Hide' : 'Show'} {inactiveAccounts.length} archived / breached accounts
+            </button>
+          )}
+          {displayedAccounts.map((acc, index) => {
             const isSelected = acc.id === selectedAccountId;
             const accountPnl = acc.currentBalance - acc.initialBalance;
             const pnlPct = acc.initialBalance > 0 ? (accountPnl / acc.initialBalance) * 100 : 0;
             const accountTrades = trades.filter((t) => t.accountId === acc.id);
+            const firm = getAccountFirm(acc);
+            const isFirstInFirm = index === 0 || getAccountFirm(displayedAccounts[index - 1]) !== firm;
 
             return (
+              <React.Fragment key={acc.id}>
+              {isFirstInFirm && (
+                <div className="col-span-full pt-3 first:pt-0">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">{firm}</h3>
+                  <p className="mt-0.5 text-[10px] text-slate-500">{displayedAccounts.filter((item) => getAccountFirm(item) === firm).length} accounts</p>
+                </div>
+              )}
               <div
-                key={acc.id}
                 onClick={() => handleAccountClick(acc.id)}
                 className={`group bg-[#18181E] hover:bg-[#1e1e26] border rounded-xl p-5 transition-all relative cursor-pointer ${
                   isSelected ? 'border-blue-500/50 bg-blue-600/[0.03]' : 'border-white/[0.08] hover:border-white/[0.14]'
@@ -1314,7 +1383,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 font-mono mt-0.5">
-                        #{acc.accountNumber} · {acc.phase || 'Standard'} · {acc.currency}
+                        #{acc.accountNumber} · {getAccountStageLabel(getAccountStage(acc))} · {acc.currency}
                       </p>
                       {metaApiEnabled && acc.metaapiAccountId && (
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -1337,7 +1406,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    {getStatusBadge(acc, pnlPct)}
+                    {getStatusBadge(acc)}
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -1411,6 +1480,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                   </button>
                 </div>
               </div>
+              </React.Fragment>
             );
           })}
         </div>
