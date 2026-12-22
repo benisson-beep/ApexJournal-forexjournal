@@ -11,7 +11,15 @@ export function getPipValueMultiplier(symbol: string): number {
   if (sym.includes('XAU') || sym.includes('GOLD')) {
     return 10; // 0.10 = 1 pip
   }
-  if (sym.includes('US30') || sym.includes('NAS100') || sym.includes('SPX500') || sym.includes('GER40')) {
+  if (
+    sym.includes('US30') ||
+    sym.includes('NAS100') ||
+    sym.includes('SPX500') ||
+    sym.includes('GER40') ||
+    sym.includes('UK100') ||
+    sym.includes('FRA40') ||
+    sym.includes('JAP225')
+  ) {
     return 1; // 1 point = 1 pip
   }
   return 10000; // standard 0.0001 = 1 pip (EURUSD, GBPUSD, etc.)

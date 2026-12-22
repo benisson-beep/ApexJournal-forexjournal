@@ -3,7 +3,26 @@
 import React, { useState } from 'react';
 import { Trade } from '../../types/trade';
 import { useUserTimezone, getTimezoneAbbr } from '../../lib/timezone';
-import { Clock, Edit2, Filter, Plus, Search, Tag, Trash2, X } from 'lucide-react';
+import { calculatePips } from '../../lib/forex-math';
+import { Edit2, Filter, Plus, Search, Tag, Trash2, X } from 'lucide-react';
+
+const INDEX_SYMBOLS = ['UK100', 'FRA40', 'US30', 'JAP225', 'NAS100', 'SPX500', 'GER40'];
+const FX_CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'CHF', 'NZD'];
+
+function isIndexSymbol(symbol: string): boolean {
+  const normalized = symbol.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return INDEX_SYMBOLS.some((index) => normalized.includes(index));
+}
+
+function isForexPair(symbol: string): boolean {
+  const normalized = symbol.toUpperCase().replace(/[^A-Z]/g, '');
+  if (normalized.length < 6) return false;
+  const pair = normalized.slice(0, 6);
+  return (
+    FX_CURRENCIES.includes(pair.slice(0, 3)) &&
+    FX_CURRENCIES.includes(pair.slice(3, 6))
+  );
+}
 
 interface TradeTableProps {
   trades: Trade[];
@@ -74,13 +93,6 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
           </h2>
           <span className="text-xs font-mono text-slate-400 bg-white/[0.04] border border-white/[0.06] px-2 py-0.5 rounded">
             {filteredTrades.length} {filteredTrades.length === 1 ? 'deal' : 'deals'}
-          </span>
-          <span
-            className="text-[11px] font-mono text-slate-400 bg-white/[0.04] border border-white/[0.06] px-2 py-0.5 rounded flex items-center gap-1"
-            title={`Operational Timezone: ${userTimezone}`}
-          >
-            <Clock className="w-3 h-3 text-blue-400" />
-            <span>{tzAbbr}</span>
           </span>
         </div>
 
@@ -171,7 +183,7 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="border-b border-white/[0.06] bg-[#18181E] text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-              <th className="py-2.5 px-4">
+              <th className="py-2.5 px-3">
                 <span className="flex items-center gap-1.5">
                   <span>Date / Time</span>
                   <span className="text-[10px] text-blue-400 font-mono font-normal">({tzAbbr})</span>
@@ -180,13 +192,12 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
               <th className="py-2.5 px-3">Symbol & Type</th>
               <th className="py-2.5 px-3 text-right">Lots</th>
               <th className="py-2.5 px-3 text-right">Entry / Exit</th>
-              <th className="py-2.5 px-3 text-right">SL / TP</th>
-              <th className="py-2.5 px-3 text-right">Pips</th>
+              <th className="w-[76px] py-2.5 px-2 text-right">SL / TP</th>
+              <th className="w-[72px] py-2.5 px-2 text-right">Pips / Pts</th>
               <th className="py-2.5 px-3 text-right">Net P&L</th>
-              <th className="py-2.5 px-3 text-right">Realized R:R</th>
+              <th className="w-[52px] py-2.5 px-1 text-right">R:R</th>
               <th className="py-2.5 px-3">Session</th>
               <th className="py-2.5 px-3">Tags & Setup</th>
-              <th className="py-2.5 px-4 text-center">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/[0.04]">
@@ -218,6 +229,10 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
               filteredTrades.map((trade) => {
                 const isWin = trade.netPnl > 0;
                 const isLoss = trade.netPnl < 0;
+                const points = isIndexSymbol(trade.symbol)
+                  ? calculatePips(trade.symbol, trade.direction, trade.openPrice, trade.closePrice)
+                  : null;
+                const pipDisplay = points ?? (isForexPair(trade.symbol) ? trade.pips : null);
 
                 return (
                   <tr
@@ -225,10 +240,13 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
                     className="hover:bg-white/[0.02] transition-colors group"
                   >
                     {/* Date / Time */}
-                    <td className="py-2.5 px-4 font-mono text-slate-400 whitespace-nowrap">
+                    <td className="py-2.5 px-3 font-mono text-slate-400 whitespace-nowrap">
                       <span>{formatDate(trade.closeTime)}</span>
-                      <span className="text-[10px] text-slate-500 block font-mono">
-                        #{trade.ticket}
+                      <span
+                        className="text-[10px] text-slate-500 block font-mono"
+                        title={`Full ticket: ${trade.ticket}`}
+                      >
+                        #{trade.ticket.length > 6 ? `…${trade.ticket.slice(-6)}` : trade.ticket}
                       </span>
                     </td>
 
@@ -262,16 +280,24 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
                     </td>
 
                     {/* SL / TP */}
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[11px] whitespace-nowrap">
-                      <div className="text-rose-400/80">{trade.stopLoss ?? '—'}</div>
-                      <div className="text-emerald-400/80">{trade.takeProfit ?? '—'}</div>
+                    <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[10px] whitespace-nowrap">
+                      {(trade.stopLoss !== undefined || trade.takeProfit !== undefined) && (
+                        <div className="flex flex-col items-end leading-tight">
+                          {trade.stopLoss !== undefined && <span className="text-rose-400/80">SL {trade.stopLoss}</span>}
+                          {trade.takeProfit !== undefined && <span className="text-emerald-400/80">TP {trade.takeProfit}</span>}
+                        </div>
+                      )}
                     </td>
 
                     {/* Pips */}
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
-                      <span className={trade.pips > 0 ? 'text-emerald-400' : trade.pips < 0 ? 'text-rose-400' : 'text-slate-400'}>
-                        {trade.pips > 0 ? `+${trade.pips}` : trade.pips}
-                      </span>
+                    <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                      {pipDisplay === null ? (
+                        <span className="text-slate-500">—</span>
+                      ) : (
+                        <span className={pipDisplay > 0 ? 'text-emerald-400' : pipDisplay < 0 ? 'text-rose-400' : 'text-slate-400'}>
+                          {pipDisplay > 0 ? `+${pipDisplay}` : pipDisplay}{points !== null ? ' pts' : ''}
+                        </span>
+                      )}
                     </td>
 
                     {/* Net P&L */}
@@ -290,18 +316,16 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
                     </td>
 
                     {/* Realized R:R */}
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 px-1 text-right font-mono tabular-nums whitespace-nowrap">
                       {trade.rMultiple !== undefined ? (
                         <span
-                          className={`font-mono text-xs ${
+                          className={`font-mono text-[10px] ${
                             trade.rMultiple > 0 ? 'text-emerald-400' : 'text-rose-400'
                           }`}
                         >
                           {trade.rMultiple > 0 ? `+${trade.rMultiple}R` : `${trade.rMultiple}R`}
                         </span>
-                      ) : (
-                        <span className="text-slate-500">—</span>
-                      )}
+                      ) : null}
                     </td>
 
                     {/* Session */}
@@ -333,8 +357,8 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDeleteTrade, o
                     </td>
 
                     {/* Action */}
-                    <td className="py-2.5 px-4 text-center whitespace-nowrap">
-                      <div className="flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <td className="relative w-px p-0">
+                      <div className="absolute right-0 top-1/2 z-10 flex -translate-y-1/2 items-center gap-1.5 bg-[#131317] pl-2 opacity-0 group-hover:opacity-100 transition-opacity">
                         {onEditTrade && (
                           <button
                             onClick={() => onEditTrade(trade)}
