@@ -80,20 +80,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
     localAvatar ||
     '';
 
-  const displayName =
-    localName ||
-    user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
-    user?.email?.split('@')[0] ||
-    'Trader';
+  const displayName = (
+    localName.trim() ||
+    (typeof user?.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()) ||
+    (typeof user?.user_metadata?.name === 'string' && user.user_metadata.name.trim()) ||
+    user?.email?.split('@')[0]?.trim() ||
+    'Trader'
+  ).trim();
 
-  const initials = displayName
-    .split(' ')
-    .map((w: string) => w[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase() || 'TR';
+  const initials = displayName.charAt(0).toUpperCase() || 'TR';
 
   const navGroups = [
     {

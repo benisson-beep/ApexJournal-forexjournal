@@ -170,8 +170,17 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
   const rawDiff = maxEquity - minEquity;
 
   const buffer = rawDiff > 0 ? rawDiff * 0.15 : (minEquity > 0 ? minEquity * 0.05 : 1000);
-  const yMin = minEquity - buffer;
-  const yMax = maxEquity + buffer;
+  const rawYMin = minEquity - buffer;
+  const rawYMax = maxEquity + buffer;
+  const rawStep = (rawYMax - rawYMin) / 4;
+  const stepPower = 10 ** Math.floor(Math.log10(Math.max(rawStep, Number.EPSILON)));
+  const normalizedStep = rawStep / stepPower;
+  const niceStep =
+    (normalizedStep <= 1 ? 1 : normalizedStep <= 2 ? 2 : normalizedStep <= 2.5 ? 2.5 : normalizedStep <= 5 ? 5 : 10)
+    * stepPower;
+  const tickFractionDigits = niceStep.toString().split('.')[1]?.length ?? 0;
+  const yMin = Math.floor(rawYMin / niceStep) * niceStep;
+  const yMax = Math.ceil(rawYMax / niceStep) * niceStep;
   const yRange = yMax - yMin || 1;
 
   const getY = useCallback((val: number) => {
@@ -207,17 +216,14 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
     return `${linePath} L ${lastX} ${bottomY} L ${firstX} ${bottomY} Z`;
   }, [linePath, coords, paddingTop, chartHeight]);
 
-  // Y-axis tick values (4 clean grid intervals)
+  // Use clean, round intervals for readable equity values.
   const yTicks = useMemo(() => {
-    const count = 4;
+    const count = Math.round((yMax - yMin) / niceStep) + 1;
     return Array.from({ length: count }, (_, i) => {
-      const val = yMin + (i / (count - 1)) * (yMax - yMin);
-      return {
-        val,
-        y: getY(val),
-      };
+      const val = yMin + i * niceStep;
+      return { val, y: getY(val) };
     });
-  }, [yMin, yMax, getY]);
+  }, [yMin, yMax, niceStep, getY]);
 
   // X-axis tick indices (up to 5 distributed date labels)
   const xTickIndices = useMemo(() => {
@@ -260,7 +266,7 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
   const activeCoord = hoverIndex !== null ? coords[hoverIndex] : null;
 
   return (
-    <div className="bg-[#131317] border border-white/[0.07] rounded-lg p-5">
+    <div className="bg-bg-surface border border-border-subtle rounded-lg p-5">
       {/* 1. Header with Title, Balance Info, and Range Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div className="flex flex-wrap items-baseline gap-3">
@@ -281,7 +287,7 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
         </div>
 
         {/* Range Controls: [ 1W ] [ 1M ] [ 3M ] [ ALL ] */}
-        <div className="flex items-center gap-1 bg-[#18181E] border border-white/[0.06] p-1 rounded-md self-start sm:self-auto">
+        <div className="flex items-center gap-1 bg-bg-elevated border border-border-subtle p-1 rounded-md self-start sm:self-auto">
           {(['1W', '1M', '3M', 'ALL'] as TimeRange[]).map((r) => (
             <button
               key={r}
@@ -290,10 +296,10 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
                 if (r !== 'ALL') setRangeReferenceTime(getCurrentTime());
                 setHoverIndex(null);
               }}
-              className={`px-2.5 py-1 rounded text-xs font-mono font-medium transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-xs font-mono font-medium transition-colors cursor-pointer ${
                 range === r
-                  ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
+                  ? 'bg-accent text-accent-foreground border border-accent font-semibold'
+                  : 'text-text-secondary hover:text-text-primary hover:bg-bg-surface'
               }`}
             >
               {r}
@@ -312,8 +318,8 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
         >
           <defs>
             <linearGradient id="equityGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.14" />
-              <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="#f4f4f5" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="#f4f4f5" stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -333,24 +339,37 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
                 x={paddingLeft - 10}
                 y={tick.y + 3.5}
                 textAnchor="end"
-                className="text-[10px] font-mono fill-slate-500"
+                className="text-[10px] font-mono tabular-nums fill-slate-400"
               >
-                ${Math.round(tick.val).toLocaleString('en-US')}
+                ${tick.val.toLocaleString('en-US', {
+                  minimumFractionDigits: tickFractionDigits,
+                  maximumFractionDigits: tickFractionDigits,
+                })}
               </text>
             </g>
           ))}
 
           {/* Initial Balance Reference Line (if in visible range) */}
           {initialEquity >= yMin && initialEquity <= yMax && (
-            <line
-              x1={paddingLeft}
-              y1={getY(initialEquity)}
-              x2={width - paddingRight}
-              y2={getY(initialEquity)}
-              stroke="rgba(255, 255, 255, 0.12)"
-              strokeDasharray="4 4"
-              strokeWidth="1"
-            />
+            <g>
+              <line
+                x1={paddingLeft}
+                y1={getY(initialEquity)}
+                x2={width - paddingRight}
+                y2={getY(initialEquity)}
+                stroke="rgba(244, 244, 245, 0.35)"
+                strokeDasharray="4 4"
+                strokeWidth="1"
+              />
+              <text
+                x={width - paddingRight - 4}
+                y={getY(initialEquity) - 5}
+                textAnchor="end"
+                className="text-[10px] font-mono tabular-nums fill-slate-300"
+              >
+                Starting balance ${initialEquity.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+              </text>
+            </g>
           )}
 
           {/* Area Fill */}
@@ -360,7 +379,7 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
           <path
             d={linePath}
             fill="none"
-            stroke="#3b82f6"
+            stroke="var(--accent)"
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -427,16 +446,16 @@ export const EquityCurve: React.FC<EquityCurveProps> = ({
                 cx={activeCoord.x}
                 cy={activeCoord.y}
                 r="6"
-                fill="#3b82f6"
-                fillOpacity="0.25"
+                fill="var(--accent)"
+                fillOpacity="0.12"
               />
               {/* Core Dot */}
               <circle
                 cx={activeCoord.x}
                 cy={activeCoord.y}
                 r="3.5"
-                fill="#3b82f6"
-                stroke="#131317"
+                fill="var(--accent)"
+                stroke="var(--bg-surface)"
                 strokeWidth="1.5"
               />
             </g>

@@ -680,7 +680,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
       <div className="space-y-6 animate-in fade-in duration-150">
         {/* Top Header & Navigation Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-border-subtle">
-          <div className="flex items-start sm:items-center gap-3.5">
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
             <button
               onClick={() => {
                 setInspectingAccount(null);
@@ -705,27 +705,37 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                   <span className="text-xs text-text-secondary font-mono">
                     #{currentInspectingAccount.accountNumber}
                   </span>
-                  <span className="text-[10px] text-text-secondary bg-bg-elevated border border-border-subtle px-2 py-0.5 rounded font-mono">
-                    {currentInspectingAccount.broker}
+                  <span className="text-[10px] text-text-secondary bg-bg-elevated border border-border-subtle px-2 py-0.5 rounded font-mono capitalize">
+                    {getAccountFirm(currentInspectingAccount)}
                   </span>
                   <span className="text-[10px] text-text-secondary bg-bg-elevated border border-border-strong px-2 py-0.5 rounded font-medium">
                     {getAccountStageLabel(getAccountStage(currentInspectingAccount))}
                   </span>
                   {getStatusBadge(currentInspectingAccount)}
                 </div>
-                <p className="text-xs text-text-secondary mt-0.5 font-mono truncate">
-                  {currentInspectingAccount.platform} · {currentInspectingAccount.environment || 'Live'} · {currentInspectingAccount.currency} · {inspectingTrades.length} Trades Executed
+                <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-text-secondary mt-0.5 font-mono">
+                  {[
+                    currentInspectingAccount.platform,
+                    currentInspectingAccount.environment || 'Live',
+                    currentInspectingAccount.currency,
+                    `${inspectingTrades.length} Trades Executed`,
+                  ].filter(Boolean).map((item, index) => (
+                    <React.Fragment key={`${item}-${index}`}>
+                      {index > 0 && <span aria-hidden="true">·</span>}
+                      <span>{item}</span>
+                    </React.Fragment>
+                  ))}
                 </p>
               </div>
             </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
             {onOpenNewTrade && (
               <button
                 onClick={() => onOpenNewTrade(currentInspectingAccount.id)}
-                className="flex items-center gap-1.5 bg-accent hover:opacity-90 active:opacity-80 text-accent-foreground font-semibold text-xs px-3.5 py-2 rounded-md transition-opacity cursor-pointer"
+                className="flex items-center gap-1 bg-accent hover:opacity-90 active:opacity-80 text-accent-foreground font-semibold text-xs px-2.5 py-2 rounded-md transition-opacity cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" strokeWidth={2} />
                 <span>Log Trade</span>
@@ -733,23 +743,25 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
             )}
 
             {currentInspectingAccount.id === selectedAccountId ? (
-              <span className="flex items-center gap-1.5 text-xs text-text-secondary bg-bg-elevated border border-border-subtle px-3 py-2 rounded-md font-medium">
+              <span className="flex items-center gap-1 text-xs text-text-secondary bg-bg-elevated border border-border-subtle px-2 py-2 rounded-md font-medium shrink-0 whitespace-nowrap">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Active Account</span>
+                <span className="hidden xl:inline">Active Account</span>
+                <span className="xl:hidden">Active</span>
               </span>
             ) : (
               <button
                 onClick={() => onSelectAccount(currentInspectingAccount.id)}
-                className="flex items-center gap-1.5 text-xs text-text-secondary hover:text-text-primary bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong px-3 py-2 rounded-md font-medium transition-colors cursor-pointer"
+                className="flex items-center gap-1 text-xs text-text-secondary hover:text-text-primary bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong px-2 py-2 rounded-md font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Check className="w-4 h-4" />
-                <span>Set as Active</span>
+                <span className="hidden xl:inline">Set as Active</span>
+                <span className="xl:hidden">Active</span>
               </button>
             )}
 
             <button
               onClick={() => openEditModal(currentInspectingAccount)}
-              className="flex items-center gap-1.5 text-xs text-text-secondary hover:text-text-primary bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong px-3 py-2 rounded-md font-medium transition-colors cursor-pointer"
+              className="flex items-center gap-1 text-xs text-text-secondary hover:text-text-primary bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong px-2 py-2 rounded-md font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               title="Edit Account Configuration"
             >
               <Edit2 className="w-3.5 h-3.5" />
@@ -758,10 +770,10 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
 
             <button
               onClick={onOpenSyncModal}
-              className="flex items-center gap-1.5 text-xs text-text-secondary hover:text-text-primary bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong px-3 py-2 rounded-md transition-colors cursor-pointer"
+              className="flex items-center gap-1 text-xs text-text-secondary hover:text-text-primary bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong px-2 py-2 rounded-md transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               title="MT5 / Webhook Synchronization"
             >
-              <Zap className="w-3.5 h-3.5 text-amber-400" />
+              <Zap className="w-3.5 h-3.5 text-text-secondary" />
               <span className="hidden sm:inline">Sync</span>
             </button>
 
@@ -773,7 +785,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                     setInspectingAccount(null);
                   }
                 }}
-                className="p-2 rounded-md text-text-muted hover:text-rose-300 hover:bg-rose-500/10 border border-border-subtle hover:border-rose-500/20 transition-colors cursor-pointer"
+                className="p-2 rounded-md text-text-muted hover:text-rose-300 hover:bg-rose-500/10 border border-border-subtle hover:border-rose-500/20 transition-colors cursor-pointer shrink-0"
                 title="Delete Account"
               >
                 <Trash2 className="w-3.5 h-3.5" />
